@@ -14,18 +14,19 @@ const demoBase = {
   heartValid: true, lightValid: true, gpsValid: true, latitude: 13.7262, longitude: 100.5581,
   gpsAccuracy: 6, freshness: 'sample', schemaVersion: '0.2.1', sourceId: 'NODE_DEMO_01',
   gatewayId: 'GW_DEMO_01', originKind: 'simulated', sourceSeq: 125, nodeFreshness: 'sample', emergency: false, warningType: null,
-  alertType: '', eventTime: 'Unavailable', recentEvents: [], ai: 'Clear path', aiDetail: 'No obstacle category detected',
+  alertType: '', eventTime: 'Unavailable', recentEvents: [], ai: 'No object detected', aiDetail: 'Example model result for presentation',
+  aiValid: true, aiConfidence: null, aiModelName: 'Demo model', aiModelVersion: null,
 };
 const scenarios = {
   normal: {},
   high_heart: { status: 'Warning', state: 'warning', safetyMessage: 'Heart rate is higher than the expected resting range. Please check how the user is feeling.', heart: 132, light: 540, movement: 'Stationary', movementChip: 'Resting', movementDetail: 'Minimal movement detected', warningType: 'heart' },
   dark: { status: 'Caution', state: 'warning', safetyMessage: 'The user appears to be in a dark environment. Visibility may be limited.', heart: 75, light: 8, movementDetail: 'Steady movement in low light', warningType: 'dark' },
-  obstacle: { status: 'Warning', state: 'warning', safetyMessage: 'A nearby obstacle was detected. The user is still moving normally.', obstacle: 34, heart: 78, ai: 'Person detected', aiDetail: '94% confidence' },
+  obstacle: { status: 'Warning', state: 'warning', safetyMessage: 'A nearby obstacle was detected. The user is still moving normally.', obstacle: 34, heart: 78, ai: 'Person detected', aiDetail: 'Example camera classification', aiConfidence: 0.94 },
   fall: { status: 'Emergency', state: 'emergency', safetyMessage: 'Possible fall detected. Immediate caregiver attention is recommended.', movement: 'Possible fall', movementChip: 'Emergency', movementDetail: 'Fall-like motion pattern', heart: 91, emergency: true, alertType: 'Possible fall detected' },
   sos: { status: 'Emergency', state: 'emergency', safetyMessage: 'The SOS button was pressed. Contact the user and verify their location.', movement: 'Stationary', movementChip: 'Check user', movementDetail: 'No movement for 18 sec', heart: 88, emergency: true, alertType: 'SOS button pressed' },
   offline: { status: 'Offline', state: 'offline', safetyMessage: 'Live monitoring is unavailable. Displaying the last known readings from 4 minutes ago.', connection: 'Offline', sync: 'Last seen 4 min ago', movement: 'Unknown', movementChip: 'Offline', movementDetail: 'Live motion unavailable', heart: 74, gpsValid: false, freshness: 'offline', lastUpdatedLabel: '4 min ago' },
 };
-const emptyLive = { ...demoBase, status: 'Waiting for data', state: 'offline', safetyMessage: 'No caregiver sensor readings have arrived for this person. The shared Node feed below is separate.', connection: 'No caregiver data', sync: 'No caregiver readings yet', heart: null, light: null, obstacle: null, sourceSeq: null, nodeFreshness: 'unknown_clock', movement: '—', movementChip: 'No data', movementDetail: 'No movement reading yet', heartValid: false, lightValid: false, gpsValid: false, latitude: null, longitude: null, freshness: 'unknown_clock', originKind: 'unknown', lastUpdatedLabel: 'No caregiver reading yet', sourceId: null, gatewayId: null, sampleTime: null, cloudTime: null, nodeCloudTime: null, recentEvents: [], hasTelemetry: false };
+const emptyLive = { ...demoBase, status: 'Waiting for data', state: 'offline', safetyMessage: 'No caregiver sensor readings have arrived for this person. The shared Node feed below is separate.', connection: 'No caregiver data', sync: 'No caregiver readings yet', heart: null, light: null, obstacle: null, sourceSeq: null, nodeFreshness: 'unknown_clock', movement: '—', movementChip: 'No data', movementDetail: 'No movement reading yet', heartValid: false, lightValid: false, gpsValid: false, latitude: null, longitude: null, freshness: 'unknown_clock', originKind: 'unknown', lastUpdatedLabel: 'No caregiver reading yet', sourceId: null, gatewayId: null, sampleTime: null, cloudTime: null, nodeCloudTime: null, recentEvents: [], hasTelemetry: false, ai: null, aiValid: false, aiConfidence: null, aiModelName: null, aiModelVersion: null, aiSourceId: null, aiCloudTime: null, aiFreshness: 'unknown_clock', aiRecordPresent: false };
 const scenarioLabels = { live: 'Live database', normal: 'Normal operation', high_heart: 'High heart rate', dark: 'Dark environment', obstacle: 'Obstacle detected', fall: 'Fall detected', sos: 'SOS triggered', offline: 'Device offline' };
 
 function Icon({ name }) { return <svg><use href={`#i-${name}`} /></svg>; }
@@ -49,6 +50,9 @@ function mapLive(payload) {
   }
   const alert = payload.active_alerts?.[0];
   const readings = latest?.readings || {};
+  const aiRecord = payload.ai_latest || (readings.ai?.valid || readings.ai?.classification || readings.ai?.model_name ? latest : null);
+  const aiReading = aiRecord?.readings?.ai;
+  const aiValid = Boolean(aiReading?.valid && typeof aiReading.classification === 'string' && aiReading.classification.trim());
   const node = payload.node_latest || (latest.source_id !== latest.gateway_id ? latest : null);
   const nodeDistance = node?.readings?.hc_sr04;
   const heart = readings.max30102?.bpm ?? device?.heart_rate ?? null;
@@ -78,8 +82,12 @@ function mapLive(payload) {
     freshness: payload.freshness, sampleTime: latest?.times?.source_sample_at_utc, cloudTime: latest?.times?.cloud_ingested_at_utc,
     sourceSeq: node?.source_seq ?? null, distanceCm: nodeDistance?.valid && Number.isFinite(Number(nodeDistance.distance_cm)) ? Number(nodeDistance.distance_cm) : null,
     nodeCloudTime: node?.times?.cloud_ingested_at_utc || null, nodeFreshness: payload.node_freshness || 'unknown_clock',
-    lastUpdatedLabel, recentEvents: payload.recent_events || [], ai: readings.ai?.valid ? readings.ai.classification : 'AI result unavailable',
-    aiDetail: readings.ai?.valid ? `${readings.ai.model_name || 'Model'} ${readings.ai.model_version || ''}` : 'No valid AI metadata',
+    lastUpdatedLabel, recentEvents: payload.recent_events || [], ai: aiValid ? aiReading.classification : null,
+    aiValid, aiRecordPresent: Boolean(aiRecord),
+    aiConfidence: aiValid && Number.isFinite(Number(aiReading.confidence)) && aiReading.confidence != null && Number(aiReading.confidence) >= 0 && Number(aiReading.confidence) <= 1 ? Number(aiReading.confidence) : null,
+    aiModelName: aiReading?.model_name || null, aiModelVersion: aiReading?.model_version || null,
+    aiSourceId: aiRecord?.source_id || null, aiCloudTime: aiRecord?.times?.cloud_ingested_at_utc || null,
+    aiFreshness: payload.ai_latest ? payload.ai_freshness : aiRecord ? payload.freshness : 'unknown_clock',
   };
 }
 function withFirebaseNode(data, node) {
@@ -126,6 +134,7 @@ function App() {
   const hour = new Date().getHours();
   const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
   const alertCount = data.emergency ? 1 : 0;
+  const aiState = scenario !== 'live' ? 'demo' : !data.aiRecordPresent ? 'none' : !data.aiValid ? 'invalid' : data.aiFreshness === 'fresh' ? 'recent' : 'old';
 
   useEffect(() => {
     let active = true;
@@ -214,6 +223,13 @@ function App() {
     heartFreshness: scenario === 'live' ? data.hasTelemetry ? `Latest record: ${data.lastUpdatedLabel}` : 'No reading yet' : 'Demo sample',
     movementFreshness: scenario === 'live' ? data.hasTelemetry ? `Latest record: ${data.lastUpdatedLabel}` : 'No reading yet' : 'Demo sample',
     lightFreshness: scenario === 'live' ? data.hasTelemetry ? `Latest record: ${data.lastUpdatedLabel}` : 'No reading yet' : 'Demo sample',
+    aiStatus: { demo: 'Demo only', none: 'No data', invalid: 'Invalid', recent: 'Recent result', old: 'Last known' }[aiState],
+    aiTitle: data.aiValid ? data.ai : aiState === 'invalid' ? 'AI result unavailable' : 'No AI result yet',
+    aiDetail: aiState === 'demo' ? data.aiDetail : aiState === 'none' ? 'Waiting for a model result from the device.' : aiState === 'invalid' ? 'The latest model result was marked invalid.' : aiState === 'old' ? 'This is the last recorded classification; no recent AI result has arrived.' : 'Latest classification reported by the device model.',
+    aiSummaryConfidence: data.aiValid && data.aiConfidence != null ? `${Math.round(data.aiConfidence * 100)}%` : '—',
+    aiModel: data.aiModelName ? [data.aiModelName, data.aiModelVersion].filter(Boolean).join(' ') : '—',
+    aiSource: scenario === 'live' ? data.aiSourceId || '—' : 'Demo sample',
+    aiReceived: scenario === 'live' ? formatTime(data.aiCloudTime) : 'Demo sample',
     contractVersion: `v${data.schemaVersion || '0.2'}`, sourceIdentity: `${data.sourceId || person.device_id} · ${data.gatewayId || person.device_id}`, originKind: data.originKind === 'physical' ? 'Physical device' : data.originKind === 'simulated' ? 'Simulated data' : 'Unknown origin', freshnessState: String(data.freshness || 'fresh').replaceAll('_', ' '), sampleTime: formatTime(data.sampleTime), cloudTime: formatTime(data.cloudTime),
     nodeTraceLabel: data.nodeFeed === 'firebase' ? 'SHARED NODE FEED · FIREBASE' : data.nodeFreshness === 'sample' ? 'NODE TELEMETRY · DEMO SAMPLE' : data.nodeFreshness === 'fresh' ? 'NODE TELEMETRY · LIVE' : data.nodeFreshness === 'stale' ? 'NODE TELEMETRY · STALE' : data.nodeFreshness === 'offline' ? 'NODE TELEMETRY · OFFLINE' : 'NODE TELEMETRY · WAITING',
     nodeTraceDetail: data.nodeFeed === 'firebase' ? `Shared feed · ${data.nodeDistanceState === 'invalid' ? 'distance invalid · ' : ''}sensor age unknown` : 'Updates automatically when Gateway data arrives',
@@ -242,6 +258,8 @@ function App() {
     if (id === 'emergencyBanner') return render({ hidden: !data.emergency });
     if (id === 'cautionBanner') return render({ hidden: !(data.state === 'warning' && (highHeart || lowLight)) });
     if (id === 'heartCard' || id === 'lightCard') return render({ className: `metric-card ${(id === 'heartCard' && highHeart) || (id === 'lightCard' && lowLight) ? 'warning-metric' : ''}` });
+    if (id === 'aiSummaryCard') return render({ className: `ai-summary-card ai-${aiState}` });
+    if (id === 'aiStatus') return render({ className: `status-chip ${aiState === 'recent' ? 'status-normal' : aiState === 'old' || aiState === 'invalid' || aiState === 'demo' ? 'status-warning' : 'status-muted'}` }, overrides[id]);
     if (id === 'heartVisual' || id === 'movementVisual' || id === 'lightVisual') return scenario === 'live' ? <div className="metric-live-note">{data.hasTelemetry ? 'Trend data unavailable' : 'Waiting for caregiver sensor data'}</div> : render();
     if (id === 'heartChip' || id === 'lightChip') return render({ className: `status-chip ${id === 'heartChip' ? highHeart ? 'status-danger' : !heartValid ? 'status-muted' : 'status-normal' : lowLight ? 'status-warning' : !lightValid ? 'status-muted' : 'status-normal'}` }, overrides[id]);
     if (id === 'gpsAvailability') return render({ className: `gps-live ${gpsValid ? '' : 'gps-invalid'}` }, overrides[id]);

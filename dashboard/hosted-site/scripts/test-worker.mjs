@@ -27,6 +27,7 @@ const authSessions = new Map();
 const loginLimits = new Map();
 let latestRow = null;
 let nodeRow = null;
+let aiRow = null;
 
 class Statement {
   constructor(sql) { this.sql = sql; this.values = []; }
@@ -41,7 +42,10 @@ class Statement {
     }
     if (this.sql.includes("SELECT attempts FROM auth_login_limits")) return loginLimits.get(this.values[0]) || null;
     if (this.sql.includes("SELECT * FROM devices")) return null;
-    if (this.sql.includes("SELECT * FROM telemetry_readings")) return this.sql.includes("source_id != gateway_id") ? nodeRow : latestRow;
+    if (this.sql.includes("SELECT * FROM telemetry_readings")) {
+      if (this.sql.includes("ai_classification IS NOT NULL")) return aiRow;
+      return this.sql.includes("source_id != gateway_id") ? nodeRow : latestRow;
+    }
     if (this.sql.includes("SELECT id FROM telemetry_readings")) return null;
     if (this.sql.includes("SELECT id FROM events")) return null;
     if (this.sql.includes("SELECT id FROM care_recipients")) return { id: 1 };
@@ -131,7 +135,7 @@ const protectedApp = await request("/app", { headers: cookieHeaders });
 assert.equal(protectedApp.status, 200);
 const appText = await protectedApp.text();
 assert.match(appText, /id="root"/);
-assert.match(appText, /app\.js\?v=20261124-live-no-data/);
+assert.match(appText, /app\.js\?v=20261204-ai-overview/);
 
 const appScript = await request("/app.js");
 assert.equal(appScript.status, 200);
@@ -240,6 +244,9 @@ const ingestedAt = new Date().toISOString();
 latestRow = { device_id: "SC-ESP32-001", gateway_id: "GW_01", source_id: "GW_01", source_seq: 126, cloud_ingested_at_utc: ingestedAt };
 nodeRow = { device_id: "SC-ESP32-001", gateway_id: "GW_01", source_id: "NODE_01", source_seq: 125,
   hc_sr04_distance_cm: 46.2, hc_sr04_valid: 1, cloud_ingested_at_utc: ingestedAt };
+aiRow = { device_id: "SC-ESP32-001", gateway_id: "GW_01", source_id: "GW_01", source_seq: 124,
+  ai_classification: "person", ai_model_name: "cane-camera", ai_model_version: "1.0", ai_confidence: 0.94,
+  ai_valid: 1, cloud_ingested_at_utc: ingestedAt };
 const combinedDashboard = await request("/api/dashboard?device_id=SC-ESP32-001", { headers: cookieHeaders });
 assert.equal(combinedDashboard.status, 200);
 const combinedData = await combinedDashboard.json();
@@ -247,8 +254,12 @@ assert.equal(combinedData.latest.source_id, "GW_01");
 assert.equal(combinedData.node_latest.source_seq, 125);
 assert.equal(combinedData.node_latest.readings.hc_sr04.distance_cm, 46.2);
 assert.equal(combinedData.node_freshness, "fresh");
+assert.equal(combinedData.ai_latest.readings.ai.classification, "person");
+assert.equal(combinedData.ai_latest.readings.ai.confidence, 0.94);
+assert.equal(combinedData.ai_freshness, "fresh");
 latestRow = null;
 nodeRow = null;
+aiRow = null;
 
 const telemetryHistory = await request("/api/telemetry/history?device_id=SC-ESP32-001&limit=20", { headers: cookieHeaders });
 assert.equal(telemetryHistory.status, 200);

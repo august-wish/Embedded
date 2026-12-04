@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261124-live-no-data">
+<link rel="stylesheet" href="styles.css?v=20261204-ai-overview">
 </head>
 <body>
   <svg class="svg-sprite" aria-hidden="true">
@@ -138,6 +138,21 @@
               <div class="metric-foot"><span id="lightDetail">Comfortable lighting</span><span class="freshness" id="lightFreshness">Demo sample</span></div>
             </article>
           </div>
+
+          <section class="ai-summary-card ai-none" id="aiSummaryCard" aria-labelledby="aiTitle">
+            <div class="ai-summary-icon"><svg><use href="#i-camera"/></svg></div>
+            <div class="ai-summary-main">
+              <div class="ai-summary-top"><span class="section-kicker">ON-DEVICE AI · LATEST RESULT</span><span class="status-chip status-muted" id="aiStatus">No data</span></div>
+              <h3 id="aiTitle">No AI result yet</h3>
+              <p id="aiDetail">Waiting for a model result from the device.</p>
+            </div>
+            <div class="ai-summary-facts">
+              <div><span>CONFIDENCE</span><strong id="aiSummaryConfidence">—</strong></div>
+              <div><span>MODEL</span><strong id="aiModel">—</strong></div>
+              <div><span>SOURCE</span><strong id="aiSource">—</strong></div>
+              <div><span>CLOUD RECEIVED</span><strong id="aiReceived">Unavailable</strong></div>
+            </div>
+          </section>
 
           <div class="overview-lower">
             <article class="card map-card">
