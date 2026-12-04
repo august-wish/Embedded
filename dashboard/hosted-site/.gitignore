@@ -1,4 +1,8 @@
 node_modules/
 dist/app.js
 dist/index.html
+dist/app.html
 dist/server/
+.vercel/
+.vercel
+.env*

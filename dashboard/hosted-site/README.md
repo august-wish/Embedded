@@ -17,3 +17,9 @@ npm test
 ```
 
 `dist/login.html`, `dist/setup.html`, `dist/styles.css`, and `dist/assets/` are source assets. Other `dist/` files are generated. The separate `dashboard/` app is the checkpoint mock viewer; it does not automatically read this hosted Site's D1 database.
+
+## Vercel frontend
+
+`vercel.json` builds and serves the same React dashboard and login page on Vercel. Its allowlisted `api/proxy.js` forwards caregiver API and login requests to the existing Sites Worker, so the current D1 accounts, sessions, and telemetry remain in that Cloudflare database. The browser receives a host-only session cookie for the Vercel domain. Vercel does not host D1 or accept Gateway telemetry writes; the Gateway continues to use the Sites Worker endpoint. No private token is stored in Vercel or the frontend. This Vercel deployment depends on the existing Site remaining live.
+
+Production URL: `https://smart-cane-care.vercel.app/`. The Vercel project is linked locally under `boomudms-projects/smart-cane-care`. Deploy from this directory with `npx vercel deploy --prod`; the GitHub integration is not connected, so pushing this repository alone does not update Vercel. Keep `.env.local` and `.vercel/` out of Git.
