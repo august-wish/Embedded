@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261204-ai-overview">
+<link rel="stylesheet" href="styles.css?v=20261205-firebase-somchai">
 </head>
 <body>
   <svg class="svg-sprite" aria-hidden="true">
@@ -105,12 +105,24 @@
               <div><span>DISTANCE</span><strong><span id="nodeTraceDistance">46.2</span> <small>cm</small></strong></div>
               <div><span id="nodeTraceTimeLabel">CLOUD RECEIVED</span><strong id="nodeTraceTime">Unavailable</strong></div>
             </div>
+            <div class="node-extra" id="nodeExtra" hidden>
+              <div><span>OBSTACLE</span><strong id="nodeObstacleFlag">—</strong></div>
+              <div><span>FALL FLAG</span><strong id="nodeFallFlag">—</strong></div>
+              <div><span>DARK</span><strong id="nodeDarkFlag">—</strong></div>
+              <div><span>PULSE SIGNAL</span><strong id="nodePulseFlag">—</strong></div>
+              <div><span>TILT</span><strong id="nodeTiltValue">—</strong></div>
+            </div>
           </section>
 
           <div class="emergency-banner" id="emergencyBanner" hidden>
             <div class="emergency-icon"><svg><use href="#i-alert"/></svg></div>
             <div class="emergency-copy"><span class="alert-label">EMERGENCY ALERT</span><h3 id="bannerTitle">Possible fall detected</h3><p id="bannerCopy">TinyML motion analysis detected a fall-like event at <strong>10:42:18</strong>.</p></div>
             <button class="btn btn-danger" id="viewAlertButton">View alert details</button>
+          </div>
+
+          <div class="emergency-banner" id="nodeFallBanner" hidden>
+            <div class="emergency-icon"><svg><use href="#i-alert"/></svg></div>
+            <div class="emergency-copy"><span class="alert-label">MOCK FEED · FALL FLAG</span><h3>Fall flag reported</h3><p>Firebase reports a fall flag for Somchai. Sensor time is unknown; please check on them.</p></div>
           </div>
 
           <div class="caution-banner" id="cautionBanner" hidden>
@@ -127,13 +139,13 @@
             </article>
             <article class="metric-card" id="movementCard">
               <div class="metric-head"><span class="metric-icon move"><svg><use href="#i-move"/></svg></span><span class="status-chip status-normal" id="movementChip">Normal</span></div>
-              <span class="metric-label">Movement status</span><div class="metric-value text-value"><strong id="movementValue">Walking</strong></div>
+              <span class="metric-label" id="movementLabel">Movement status</span><div class="metric-value text-value"><strong id="movementValue">Walking</strong></div>
               <div class="motion-viz" id="movementVisual"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
               <div class="metric-foot"><span id="movementDetail">Steady movement pattern</span><span class="freshness" id="movementFreshness">Demo sample</span></div>
             </article>
             <article class="metric-card" id="lightCard">
               <div class="metric-head"><span class="metric-icon sun"><svg><use href="#i-sun"/></svg></span><span class="status-chip status-normal" id="lightChip">Normal</span></div>
-              <span class="metric-label">Environment light</span><div class="metric-value"><strong id="lightValue">620</strong><span>lux</span></div>
+              <span class="metric-label">Environment light</span><div class="metric-value"><strong id="lightValue">620</strong><span id="lightUnit">lux</span></div>
               <div class="light-viz" id="lightVisual"><svg><use href="#i-sun"/></svg><span><i style="width:67%"></i></span></div>
               <div class="metric-foot"><span id="lightDetail">Comfortable lighting</span><span class="freshness" id="lightFreshness">Demo sample</span></div>
             </article>

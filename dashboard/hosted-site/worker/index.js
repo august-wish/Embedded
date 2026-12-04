@@ -288,10 +288,20 @@ function normalizeFirebaseNode(input) {
   const numericDistance = typeof rawDistance === "number" || (typeof rawDistance === "string" && /^\d+(?:\.\d+)?$/.test(rawDistance))
     ? finiteNumber(rawDistance, { min: 0, max: 1000 }) : null;
   const distanceState = numericDistance !== null ? "valid" : rawDistance === "invalid" ? "invalid" : "missing";
+  const pulseOk = typeof input.pulse_ok === "boolean" ? input.pulse_ok : null;
+  const bpm = finiteNumber(input.bpm, { min: 20, max: 240, integer: true });
+  const lightPct = finiteNumber(input.light_pct, { min: 0, max: 100 });
+  const tiltDeg = finiteNumber(input.tilt_deg, { min: -180, max: 180 });
   return { value: {
     node_id: input.node_id, seq: input.seq, distance_cm: numericDistance, distance_valid: numericDistance !== null,
     distance_state: distanceState, fetched_at_utc: new Date().toISOString(), measurement_time_utc: null,
     freshness: "unknown_clock", source: "firebase_rtdb",
+    bpm: pulseOk === true ? bpm : null, heart_valid: pulseOk === true && bpm !== null, pulse_ok: pulseOk,
+    light_pct: lightPct, light_valid: lightPct !== null,
+    is_dark: typeof input.is_dark === "boolean" ? input.is_dark : null,
+    obstacle: typeof input.obstacle === "boolean" ? input.obstacle : null,
+    fall_alert: typeof input.fall_alert === "boolean" ? input.fall_alert : null,
+    tilt_deg: tiltDeg,
   } };
 }
 

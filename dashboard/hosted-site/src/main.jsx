@@ -92,9 +92,26 @@ function mapLive(payload) {
 }
 function withFirebaseNode(data, node) {
   if (!node || !Number.isSafeInteger(node.node_id) || !Number.isSafeInteger(node.seq)) return data;
+  const mockOnly = !data.hasTelemetry && !data.emergency;
+  const flag = node.fall_alert === true ? 'fall' : node.obstacle === true ? 'obstacle' : node.is_dark === true ? 'dark' : node.heart_valid && node.bpm >= 120 ? 'heart' : null;
   return { ...data, nodeFeed: 'firebase', nodeSourceId: String(node.node_id), sourceSeq: node.seq,
     distanceCm: node.distance_valid ? node.distance_cm : null, nodeDistanceState: node.distance_state,
-    nodeFreshness: 'unknown_clock', nodeCloudTime: node.fetched_at_utc };
+    nodeFreshness: 'unknown_clock', nodeCloudTime: node.fetched_at_utc,
+    nodeFallAlert: node.fall_alert, nodeObstacle: node.obstacle, nodeDark: node.is_dark,
+    nodePulseOk: node.pulse_ok, nodeTiltDeg: node.tilt_deg,
+    heart: node.heart_valid ? node.bpm : null, heartValid: node.heart_valid,
+    light: node.light_valid ? node.light_pct : null, lightValid: node.light_valid, lightUnit: '%',
+    movement: node.tilt_deg == null ? '—' : `${node.tilt_deg}°`, movementChip: node.tilt_deg == null ? 'No data' : 'From Node',
+    movementDetail: node.tilt_deg == null ? 'No tilt reading yet' : 'Cane tilt angle; activity classification unavailable',
+    ...(mockOnly ? {
+      status: flag === 'fall' ? 'Fall flag reported' : flag ? 'Check Node reading' : 'Node readings available',
+      state: flag === 'fall' ? 'emergency' : flag ? 'warning' : 'node',
+      safetyMessage: flag === 'fall' ? 'Firebase reports a fall flag for Somchai. The sensor time is unknown; please check on them.'
+        : flag ? 'Firebase reports a condition to check for Somchai. The sensor time is unknown.'
+          : 'Showing Somchai’s mock Node feed. The sensor time is unknown.',
+      connection: 'Firebase mock', sync: 'Feed fetched', lastUpdatedLabel: 'Sensor time unknown',
+    } : {}),
+  };
 }
 function ActivityList({ scenario, data }) {
   const first = scenario === 'high_heart' ? ['heart', 'High heart rate', '132 BPM · check the user'] : scenario === 'dark' ? ['sun', 'Low light detected', '8 lux · visibility may be limited'] : scenario === 'fall' ? ['alert', 'Possible fall detected', 'Emergency event requires attention'] : scenario === 'sos' ? ['alert', 'SOS button pressed', 'Manual emergency triggered'] : scenario === 'obstacle' ? ['scan', 'Obstacle detected', 'Person detected at 34 cm'] : scenario === 'offline' ? ['wifi', 'Device connection lost', 'Last contact was 4 minutes ago'] : ['move', 'Walking detected', 'Movement pattern is normal'];
@@ -106,6 +123,7 @@ function ActivityList({ scenario, data }) {
   return items.map(([icon, title, detail, time], index) => <div className="activity-item" key={`${title}-${index}`}><span className={`activity-dot ${index ? ['','blue','amber','green'][index] : 'teal'}`}><Icon name={icon} /></span><div><strong>{title}</strong><p>{detail}</p><span>{time}</span></div></div>);
 }
 function AlertArea({ data, person, acknowledged, onDetails, onAcknowledge }) {
+  if (data.nodeFeed === 'firebase' && data.nodeFallAlert === true && !data.emergency) return <div className="active-alert-card"><div className="active-alert-head"><span><Icon name="alert" /></span><div><span className="alert-label">MOCK FEED · FALL FLAG</span><h3>Fall flag reported</h3><p>Firebase reports a fall flag for {person.display_name}. Sensor time and event ID are unavailable; please check on them.</p></div></div><div className="active-alert-details"><div><span>SOURCE</span><strong>Node {data.nodeSourceId}</strong></div><div><span>SEQ</span><strong>{data.sourceSeq}</strong></div><div><span>FETCHED AT</span><strong>{formatTime(data.nodeCloudTime)}</strong></div></div></div>;
   if (!data.emergency) return <div className="empty-state"><span><Icon name={data.state === 'offline' ? 'wifi' : 'shield'} /></span><h3>{data.state === 'offline' ? 'Smart Cane is offline' : 'No active emergency alerts'}</h3><p>{data.state === 'offline' ? 'No recent sensor data has been received.' : 'No urgent safety events require attention.'}</p></div>;
   return <div className="active-alert-card"><div className="active-alert-head"><span><Icon name="alert" /></span><div><span className="alert-label">ACTIVE EMERGENCY</span><h3>{data.alertType}</h3><p>{data.alertType === 'SOS button pressed' ? 'Manual SOS was triggered by the user.' : 'TinyML motion analysis detected a fall-like event.'}</p></div><button className="btn btn-danger" onClick={onDetails}>View full details</button></div><div className="active-alert-details"><div><span>SOURCE</span><strong>{data.sourceId || person.device_id}</strong></div><div><span>EVENT TIME</span><strong>{data.eventTime || 'Unavailable'}</strong></div><div><span>GPS STATUS</span><strong>{data.gpsValid ? 'Validated GPS position available' : 'GPS unavailable or invalid'}</strong></div></div><div className="active-alert-actions">{data.gpsValid && <a className="btn btn-secondary" href={`https://www.google.com/maps?q=${data.latitude},${data.longitude}`} target="_blank" rel="noreferrer">Open validated location</a>}<button className={`btn ${acknowledged ? 'btn-secondary' : 'btn-danger'}`} onClick={onAcknowledge}>{acknowledged ? 'Acknowledged · emergency active' : 'Acknowledge alert'}</button></div></div>;
 }
@@ -127,13 +145,15 @@ function App() {
   const heartValid = data.heartValid && data.heart != null;
   const lightValid = data.lightValid && data.light != null;
   const highHeart = heartValid && Number(data.heart) >= 120;
-  const lowLight = lightValid && Number(data.light) < 30;
+  const lowLight = data.nodeFeed === 'firebase' ? data.nodeDark === true : lightValid && Number(data.light) < 30;
+  const nodeObstacle = data.nodeFeed === 'firebase' && data.nodeObstacle === true;
+  const nodeFall = data.nodeFeed === 'firebase' && data.nodeFallAlert === true;
   const gpsValid = Boolean(data.gpsValid);
   const mapsHref = gpsValid ? `https://www.google.com/maps?q=${data.latitude},${data.longitude}` : undefined;
   const day = new Date().toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long' });
   const hour = new Date().getHours();
   const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
-  const alertCount = data.emergency ? 1 : 0;
+  const alertCount = data.emergency || nodeFall ? 1 : 0;
   const aiState = scenario !== 'live' ? 'demo' : !data.aiRecordPresent ? 'none' : !data.aiValid ? 'invalid' : data.aiFreshness === 'fresh' ? 'recent' : 'old';
 
   useEffect(() => {
@@ -168,7 +188,7 @@ function App() {
       if (dashboardResponse?.ok) {
         try { value = mapLive(await dashboardResponse.json()); } catch { /* Keep the database unavailable state. */ }
       }
-      if (firebaseResponse?.ok) {
+      if (person.device_id === initialPerson.device_id && firebaseResponse?.ok) {
         try { value = withFirebaseNode(value, await firebaseResponse.json()); } catch { /* Keep the D1 reading or demo state. */ }
       }
       if (active) setLiveData(value);
@@ -216,13 +236,13 @@ function App() {
     safetyStatus: data.state === 'safe' ? scenario === 'live' ? 'No active safety alerts' : 'Demo sample' : data.status,
     safetyMessage: data.state === 'safe' && scenario === 'live' ? `${person.display_name} is safe and being monitored normally.` : data.safetyMessage,
     activeDeviceId: person.device_id, lastStatusTime: data.lastUpdatedLabel || (data.state === 'offline' ? 'Unavailable' : 'Just now'), activeEmergencies: person.display_name,
-    headerConnection: data.connection, syncTime: data.sync, lastSyncTop: data.cloudTime ? formatTime(data.cloudTime) : data.lastUpdatedLabel || 'Waiting for data',
-    heartValue: heartValid ? data.heart : '—', heartChip: !data.hasTelemetry && scenario === 'live' ? 'No data' : !heartValid ? 'Invalid' : data.state === 'offline' || data.freshness === 'stale' ? 'Stale' : highHeart ? 'High' : 'Normal', heartDetail: !data.hasTelemetry && scenario === 'live' ? 'No heart rate reading yet' : !heartValid ? 'Sensor marked this reading invalid' : highHeart ? 'Above expected resting range' : 'Within resting range',
-    movementValue: data.movement, movementChip: data.movementChip, movementDetail: data.movementDetail,
-    lightValue: lightValid ? data.light : '—', lightChip: !data.hasTelemetry && scenario === 'live' ? 'No data' : !lightValid ? 'Invalid' : data.state === 'offline' || data.freshness === 'stale' ? 'Stale' : lowLight ? 'Low light' : 'Normal', lightDetail: !data.hasTelemetry && scenario === 'live' ? 'No light reading yet' : !lightValid ? 'Sensor marked this reading invalid' : lowLight ? 'Visibility may be limited' : 'Comfortable lighting',
-    heartFreshness: scenario === 'live' ? data.hasTelemetry ? `Latest record: ${data.lastUpdatedLabel}` : 'No reading yet' : 'Demo sample',
-    movementFreshness: scenario === 'live' ? data.hasTelemetry ? `Latest record: ${data.lastUpdatedLabel}` : 'No reading yet' : 'Demo sample',
-    lightFreshness: scenario === 'live' ? data.hasTelemetry ? `Latest record: ${data.lastUpdatedLabel}` : 'No reading yet' : 'Demo sample',
+    headerConnection: data.connection, syncTime: data.sync, lastSyncTop: data.cloudTime ? formatTime(data.cloudTime) : data.nodeFeed === 'firebase' ? `Fetched ${formatTime(data.nodeCloudTime)}` : data.lastUpdatedLabel || 'Waiting for data',
+    heartValue: heartValid ? data.heart : '—', heartChip: data.nodeFeed === 'firebase' ? !heartValid ? 'Invalid' : highHeart ? 'High' : 'From Node' : !data.hasTelemetry && scenario === 'live' ? 'No data' : !heartValid ? 'Invalid' : data.state === 'offline' || data.freshness === 'stale' ? 'Stale' : highHeart ? 'High' : 'Normal', heartDetail: data.nodeFeed === 'firebase' ? !heartValid ? 'Pulse signal or BPM unavailable' : highHeart ? 'High BPM reported by Node' : 'BPM reported by Node' : !data.hasTelemetry && scenario === 'live' ? 'No heart rate reading yet' : !heartValid ? 'Sensor marked this reading invalid' : highHeart ? 'Above expected resting range' : 'Within resting range',
+    movementLabel: data.nodeFeed === 'firebase' ? 'Cane tilt' : 'Movement status', movementValue: data.movement, movementChip: data.movementChip, movementDetail: data.movementDetail,
+    lightValue: lightValid ? data.light : '—', lightUnit: data.nodeFeed === 'firebase' ? '%' : 'lux', lightChip: data.nodeFeed === 'firebase' ? !lightValid ? 'Invalid' : lowLight ? 'Dark' : 'From Node' : !data.hasTelemetry && scenario === 'live' ? 'No data' : !lightValid ? 'Invalid' : data.state === 'offline' || data.freshness === 'stale' ? 'Stale' : lowLight ? 'Low light' : 'Normal', lightDetail: data.nodeFeed === 'firebase' ? !lightValid ? 'Light percentage unavailable' : lowLight ? 'Dark flag reported by Node' : 'Light percentage reported by Node' : !data.hasTelemetry && scenario === 'live' ? 'No light reading yet' : !lightValid ? 'Sensor marked this reading invalid' : lowLight ? 'Visibility may be limited' : 'Comfortable lighting',
+    heartFreshness: scenario === 'live' ? data.nodeFeed === 'firebase' ? 'Firebase · sensor time unknown' : data.hasTelemetry ? `Latest record: ${data.lastUpdatedLabel}` : 'No reading yet' : 'Demo sample',
+    movementFreshness: scenario === 'live' ? data.nodeFeed === 'firebase' ? 'Firebase · sensor time unknown' : data.hasTelemetry ? `Latest record: ${data.lastUpdatedLabel}` : 'No reading yet' : 'Demo sample',
+    lightFreshness: scenario === 'live' ? data.nodeFeed === 'firebase' ? 'Firebase · sensor time unknown' : data.hasTelemetry ? `Latest record: ${data.lastUpdatedLabel}` : 'No reading yet' : 'Demo sample',
     aiStatus: { demo: 'Demo only', none: 'No data', invalid: 'Invalid', recent: 'Recent result', old: 'Last known' }[aiState],
     aiTitle: data.aiValid ? data.ai : aiState === 'invalid' ? 'AI result unavailable' : 'No AI result yet',
     aiDetail: aiState === 'demo' ? data.aiDetail : aiState === 'none' ? 'Waiting for a model result from the device.' : aiState === 'invalid' ? 'The latest model result was marked invalid.' : aiState === 'old' ? 'This is the last recorded classification; no recent AI result has arrived.' : 'Latest classification reported by the device model.',
@@ -231,15 +251,23 @@ function App() {
     aiSource: scenario === 'live' ? data.aiSourceId || '—' : 'Demo sample',
     aiReceived: scenario === 'live' ? formatTime(data.aiCloudTime) : 'Demo sample',
     contractVersion: `v${data.schemaVersion || '0.2'}`, sourceIdentity: `${data.sourceId || person.device_id} · ${data.gatewayId || person.device_id}`, originKind: data.originKind === 'physical' ? 'Physical device' : data.originKind === 'simulated' ? 'Simulated data' : 'Unknown origin', freshnessState: String(data.freshness || 'fresh').replaceAll('_', ' '), sampleTime: formatTime(data.sampleTime), cloudTime: formatTime(data.cloudTime),
-    nodeTraceLabel: data.nodeFeed === 'firebase' ? 'SHARED NODE FEED · FIREBASE' : data.nodeFreshness === 'sample' ? 'NODE TELEMETRY · DEMO SAMPLE' : data.nodeFreshness === 'fresh' ? 'NODE TELEMETRY · LIVE' : data.nodeFreshness === 'stale' ? 'NODE TELEMETRY · STALE' : data.nodeFreshness === 'offline' ? 'NODE TELEMETRY · OFFLINE' : 'NODE TELEMETRY · WAITING',
-    nodeTraceDetail: data.nodeFeed === 'firebase' ? `Shared feed · ${data.nodeDistanceState === 'invalid' ? 'distance invalid · ' : ''}sensor age unknown` : 'Updates automatically when Gateway data arrives',
+    nodeTraceLabel: data.nodeFeed === 'firebase' ? 'SOMCHAI MOCK FEED · FIREBASE' : data.nodeFreshness === 'sample' ? 'NODE TELEMETRY · DEMO SAMPLE' : data.nodeFreshness === 'fresh' ? 'NODE TELEMETRY · LIVE' : data.nodeFreshness === 'stale' ? 'NODE TELEMETRY · STALE' : data.nodeFreshness === 'offline' ? 'NODE TELEMETRY · OFFLINE' : 'NODE TELEMETRY · WAITING',
+    nodeTraceDetail: data.nodeFeed === 'firebase' ? `${data.nodeDistanceState === 'invalid' ? 'Distance invalid · ' : ''}Fetched every 5 sec · sensor time unknown` : 'Updates automatically when Gateway data arrives',
     nodeTraceSource: data.nodeSourceId || data.sourceId || '—', nodeTraceSeq: data.sourceSeq ?? '—',
     nodeTraceDistance: (scenario === 'live' ? data.distanceCm ?? (data.nodeFreshness === 'sample' ? data.obstacle : null) : data.obstacle) ?? '—',
     nodeTraceTimeLabel: data.nodeFeed === 'firebase' ? 'FETCHED AT' : 'CLOUD RECEIVED', nodeTraceTime: formatTime(data.nodeCloudTime),
+    nodeObstacleFlag: data.nodeObstacle == null ? '—' : data.nodeObstacle ? 'Detected' : 'No flag',
+    nodeFallFlag: data.nodeFallAlert == null ? '—' : data.nodeFallAlert ? 'Reported' : 'No flag',
+    nodeDarkFlag: data.nodeDark == null ? '—' : data.nodeDark ? 'Dark' : 'Not dark',
+    nodePulseFlag: data.nodePulseOk == null ? '—' : data.nodePulseOk ? 'OK' : 'Invalid',
+    nodeTiltValue: data.nodeTiltDeg == null ? '—' : `${data.nodeTiltDeg}°`,
     gpsAvailability: gpsValid ? '● GPS valid' : '● GPS unavailable', locationLabel: gpsValid ? 'Validated GPS position' : 'Waiting for a valid GPS fix', locationCoordinates: gpsValid ? `${Number(data.latitude).toFixed(6)}°, ${Number(data.longitude).toFixed(6)}°${data.gpsAccuracy != null ? ` · Accuracy ±${data.gpsAccuracy} m` : ''}` : 'Coordinates hidden because fix_valid is false or stale', gpsTimestamp: gpsValid ? formatTime(data.sampleTime || data.cloudTime) : 'Unavailable', markerStatus: gpsValid ? 'Updated just now' : 'No live GPS reading',
-    bannerTitle: data.alertType, bannerCopy: data.alertType === 'SOS button pressed' ? 'The user triggered a manual SOS alert.' : 'TinyML motion analysis detected a fall-like event.', cautionLabel: highHeart ? 'HEART RATE CAUTION' : 'LOW LIGHT CAUTION', cautionTitle: highHeart ? `High heart rate: ${data.heart} BPM` : `Dark environment: ${data.light} lux`, cautionCopy: highHeart ? 'Please check how the user is feeling.' : 'Visibility may be limited. Please check the surroundings.',
+    bannerTitle: data.alertType, bannerCopy: data.alertType === 'SOS button pressed' ? 'The user triggered a manual SOS alert.' : 'TinyML motion analysis detected a fall-like event.',
+    cautionLabel: highHeart ? 'HEART RATE CAUTION' : lowLight ? 'LOW LIGHT CAUTION' : 'OBSTACLE FLAG',
+    cautionTitle: highHeart ? `High heart rate: ${data.heart} BPM` : lowLight ? `Dark environment${lightValid ? ` · ${data.light}${data.nodeFeed === 'firebase' ? '%' : ' lux'}` : ''}` : `Obstacle reported${data.distanceCm != null ? ` · ${data.distanceCm} cm` : ''}`,
+    cautionCopy: data.nodeFeed === 'firebase' ? 'Reported by the Somchai mock feed; sensor time unknown. Please check the user.' : highHeart ? 'Please check how the user is feeling.' : 'Visibility may be limited. Please check the surroundings.',
     caregiverInitials: session?.name?.split(/\s+/).slice(0,2).map((x)=>x[0]).join('').toUpperCase() || 'CG', caregiverName: session?.name || 'Caregiver', caregiverEmail: session?.email || 'Signed in securely', navAlertCount: alertCount,
-    alertPageStatus: data.emergency ? acknowledged ? '1 active · acknowledged' : '1 active emergency' : 'No active emergency',
+    alertPageStatus: data.emergency ? acknowledged ? '1 active · acknowledged' : '1 active emergency' : nodeFall ? 'Fall flag · mock feed' : 'No active emergency',
     modalTitle: data.alertType, modalLead: data.alertType === 'SOS button pressed' ? 'The user manually triggered an SOS alert. Please contact them or verify their latest location.' : 'TinyML motion analysis detected a fall-like event. Please contact the user or verify their location.', modalDevice: `${person.device_id} · ${data.sourceId || person.device_id}`, modalTime: data.eventTime || 'Unavailable', modalLocation: gpsValid ? 'Validated GPS position available' : 'GPS unavailable or invalid', modalCoordinates: gpsValid ? `${Number(data.latitude).toFixed(6)}°, ${Number(data.longitude).toFixed(6)}°` : 'Coordinates are hidden because fix_valid is false or the fix is stale.',
     personFormMessage: formMessage,
   };
@@ -254,13 +282,16 @@ function App() {
     if (id === 'scenarioSelect') return <select id={id} value={scenario} onChange={(event) => { setScenario(event.target.value); setAcknowledged(false); }}>{Object.entries(scenarioLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>;
     if (id === 'safetyCard') return render({ className: `safety-card state-${data.state}` });
     if (id === 'nodeTraceLabel') return render({ className: data.nodeFreshness === 'sample' ? 'sample-label' : '' }, overrides[id]);
-    if (id === 'safetyStatusIcon') return render({}, <><Icon name={data.state === 'safe' ? 'shield' : data.state === 'offline' ? 'wifi' : 'alert'} /><span className="pulse-ring" /></>);
+    if (id === 'safetyStatusIcon') return render({}, <><Icon name={data.state === 'safe' ? 'shield' : data.state === 'offline' || data.state === 'node' ? 'wifi' : 'alert'} /><span className="pulse-ring" /></>);
     if (id === 'emergencyBanner') return render({ hidden: !data.emergency });
-    if (id === 'cautionBanner') return render({ hidden: !(data.state === 'warning' && (highHeart || lowLight)) });
+    if (id === 'nodeFallBanner') return render({ hidden: !nodeFall || data.emergency });
+    if (id === 'cautionBanner') return render({ hidden: !(data.state === 'warning' && (highHeart || lowLight || nodeObstacle)) });
+    if (id === 'nodeExtra') return render({ hidden: data.nodeFeed !== 'firebase' });
+    if (id === 'nodeFallFlag' || id === 'nodeObstacleFlag') return render({ className: id === 'nodeFallFlag' ? nodeFall ? 'is-alert' : '' : nodeObstacle ? 'is-alert' : '' }, overrides[id]);
     if (id === 'heartCard' || id === 'lightCard') return render({ className: `metric-card ${(id === 'heartCard' && highHeart) || (id === 'lightCard' && lowLight) ? 'warning-metric' : ''}` });
     if (id === 'aiSummaryCard') return render({ className: `ai-summary-card ai-${aiState}` });
     if (id === 'aiStatus') return render({ className: `status-chip ${aiState === 'recent' ? 'status-normal' : aiState === 'old' || aiState === 'invalid' || aiState === 'demo' ? 'status-warning' : 'status-muted'}` }, overrides[id]);
-    if (id === 'heartVisual' || id === 'movementVisual' || id === 'lightVisual') return scenario === 'live' ? <div className="metric-live-note">{data.hasTelemetry ? 'Trend data unavailable' : 'Waiting for caregiver sensor data'}</div> : render();
+    if (id === 'heartVisual' || id === 'movementVisual' || id === 'lightVisual') return scenario === 'live' ? <div className="metric-live-note">{data.nodeFeed === 'firebase' ? 'Single Node reading · no trend available' : data.hasTelemetry ? 'Trend data unavailable' : 'Waiting for caregiver sensor data'}</div> : render();
     if (id === 'heartChip' || id === 'lightChip') return render({ className: `status-chip ${id === 'heartChip' ? highHeart ? 'status-danger' : !heartValid ? 'status-muted' : 'status-normal' : lowLight ? 'status-warning' : !lightValid ? 'status-muted' : 'status-normal'}` }, overrides[id]);
     if (id === 'gpsAvailability') return render({ className: `gps-live ${gpsValid ? '' : 'gps-invalid'}` }, overrides[id]);
     if (id === 'overviewMapLegend') return render({}, gpsValid ? <><span className="gps-dot" />Latest GPS position</> : 'Illustrative map · no GPS position');
@@ -281,7 +312,7 @@ function App() {
     if (id === 'viewAlertButton') return render({ onClick: () => setAlertModal(true) });
     if (id === 'acknowledgeButton') return render({ onClick: acknowledge });
     if (id === 'overviewMap') return render({ style: data.state === 'offline' ? { filter: 'saturate(.55)' } : undefined });
-    if (id === 'alertPageStatus') return render({ className: `status-chip ${data.emergency ? 'status-danger' : 'status-normal'}` }, overrides[id]);
+    if (id === 'alertPageStatus') return render({ className: `status-chip ${data.emergency || nodeFall ? 'status-danger' : 'status-normal'}` }, overrides[id]);
     if (id === 'locationMarker') return render({ hidden: !gpsValid }, domToReact(node.children, { replace(child) { if (child.name === 'div' && child.attribs?.class === 'marker-label') return <div className="marker-label"><strong>{person.display_name}'s Smart Cane</strong><span>{overrides.markerStatus}</span></div>; } }));
     if (Object.hasOwn(overrides, id)) return render({}, overrides[id]);
   }};

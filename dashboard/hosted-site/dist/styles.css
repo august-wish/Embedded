@@ -254,3 +254,16 @@ main{max-width:1680px}
 .ai-summary-facts strong{color:#173353;font-size:15px;overflow-wrap:anywhere}
 @media(max-width:900px){.ai-summary-card{grid-template-columns:54px minmax(0,1fr);gap:15px}.ai-summary-icon{width:54px;height:54px}.ai-summary-facts{grid-column:2;padding:14px 0 0;border-left:0;border-top:1px solid #e3eaed}}
 @media(max-width:560px){.ai-summary-card{grid-template-columns:46px minmax(0,1fr);padding:18px;gap:12px}.ai-summary-icon{width:46px;height:46px;border-radius:13px}.ai-summary-icon svg{width:23px;height:23px}.ai-summary-main h3{font-size:20px}.ai-summary-main p{font-size:14px}.ai-summary-facts{grid-column:1/-1;gap:12px}.ai-summary-facts strong{font-size:14px}}
+
+/* The Somchai mock feed reports flags and values without a sensor timestamp. */
+.overview-hero .safety-card.state-node{background:rgba(247,251,252,.97);border-color:#cbdce5}
+.overview-hero .safety-card.state-node .safety-status-icon{background:#e7f1f6;color:#28617c}
+.overview-hero .safety-card.state-node .safety-main h3{color:#245c78}
+.node-extra{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:10px}
+.node-extra[hidden]{display:none}
+.node-extra>div{min-width:0;padding:10px 14px;background:#f6f9fa;border-radius:10px}
+.node-extra span{display:block;color:#698092;font-size:12px;font-weight:700;letter-spacing:.05em}
+.node-extra strong{display:block;margin-top:4px;color:#183651;font-size:16px;overflow-wrap:anywhere}
+.node-extra #nodeFallFlag.is-alert,.node-extra #nodeObstacleFlag.is-alert{color:#ba2e3b}
+@media(max-width:900px){.node-extra{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:560px){.node-extra{grid-template-columns:repeat(2,minmax(0,1fr))}.node-extra>div{padding:10px}}
