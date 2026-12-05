@@ -5,6 +5,7 @@
   "scripts": {
     "build": "node scripts/build-react.mjs && node scripts/build-worker.mjs",
     "build:vercel": "npm run build && node scripts/build-vercel.mjs",
+    "generate:mock-ai": "node scripts/generate-mock-ai-training-data.mjs",
     "test": "node scripts/test-worker.mjs && node scripts/test-vercel-proxy.mjs"
   },
   "dependencies": {
