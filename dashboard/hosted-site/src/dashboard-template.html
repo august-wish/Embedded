@@ -31,7 +31,6 @@
     <symbol id="i-external" viewBox="0 0 24 24"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
     <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M5 12.6a11 11 0 0 1 14 0M8.5 16a6 6 0 0 1 7 0M12 20h.01M2 9a16 16 0 0 1 20 0"/></symbol>
     <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3M9 9h6v6H9z"/></symbol>
-    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M14.5 4 16 7h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h3l1.5-3h5Z"/><circle cx="12" cy="13" r="3"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
     <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
     <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 5h16M7 12h10M10 19h4"/></symbol>
@@ -116,7 +115,7 @@
 
           <div class="emergency-banner" id="emergencyBanner" hidden>
             <div class="emergency-icon"><svg><use href="#i-alert"/></svg></div>
-            <div class="emergency-copy"><span class="alert-label">EMERGENCY ALERT</span><h3 id="bannerTitle">Possible fall detected</h3><p id="bannerCopy">TinyML motion analysis detected a fall-like event at <strong>10:42:18</strong>.</p></div>
+            <div class="emergency-copy"><span class="alert-label">EMERGENCY ALERT</span><h3 id="bannerTitle">Possible cane drop</h3><p id="bannerCopy">Please check the user and the cane.</p></div>
             <button class="btn btn-danger" id="viewAlertButton">View alert details</button>
           </div>
 
@@ -151,10 +150,26 @@
             </article>
           </div>
 
-          <section class="ai-summary-card ai-none" id="aiSummaryCard" aria-labelledby="aiTitle">
-            <div class="ai-summary-icon"><svg><use href="#i-camera"/></svg></div>
+          <section class="ai-summary-card ai-none" id="webAiCard" aria-labelledby="webAiTitle">
+            <div class="ai-summary-icon"><svg><use href="#i-move"/></svg></div>
             <div class="ai-summary-main">
-              <div class="ai-summary-top"><span class="section-kicker">ON-DEVICE AI · LATEST RESULT</span><span class="status-chip status-muted" id="aiStatus">No data</span></div>
+              <div class="ai-summary-top"><span class="section-kicker">WEB SENSOR AI · CANE MOTION</span><span class="status-chip status-muted" id="webAiStatus">0/6 readings</span></div>
+              <h3 id="webAiTitle">Waiting for 6 distinct readings</h3>
+              <p id="webAiDetail">The model runs in this browser using six cane tilt readings.</p>
+              <div class="scenario-control ai-input-control"><label for="aiInputSelect">Try input</label><div class="select-wrap"><select id="aiInputSelect"><option value="live">Live Node readings</option></select></div></div>
+            </div>
+            <div class="ai-summary-facts">
+              <div><span>MODEL SCORE</span><strong id="webAiScore">—</strong></div>
+              <div><span>MODEL</span><strong id="webAiModel">—</strong></div>
+              <div><span>SOURCE</span><strong id="webAiSource">—</strong></div>
+              <div><span>LATEST INPUT</span><strong id="webAiReceived">Unavailable</strong></div>
+            </div>
+          </section>
+
+          <section class="ai-summary-card ai-none" id="aiSummaryCard" aria-labelledby="aiTitle">
+            <div class="ai-summary-icon"><svg><use href="#i-move"/></svg></div>
+            <div class="ai-summary-main">
+              <div class="ai-summary-top"><span class="section-kicker">GATEWAY AI · LATEST RESULT</span><span class="status-chip status-muted" id="aiStatus">No data</span></div>
               <h3 id="aiTitle">No AI result yet</h3>
               <p id="aiDetail">Waiting for a model result from the device.</p>
             </div>
@@ -206,7 +221,7 @@
               <option value="high_heart">High heart rate</option>
               <option value="dark">Dark environment</option>
               <option value="obstacle">Obstacle detected</option>
-              <option value="fall">Fall detected</option>
+              <option value="fall">Possible cane drop</option>
               <option value="sos">SOS triggered</option>
               <option value="offline">Device offline</option>
             </select><svg><use href="#i-chevron"/></svg></div>
@@ -231,11 +246,11 @@
           <div class="page-heading"><div><span class="intro-kicker">HARDWARE TELEMETRY</span><h2>Sensor monitoring</h2><p>Detailed readings from the Smart Cane sensor node and gateway.</p></div><div class="live-pill"><span></span>Live mock telemetry</div></div>
           <div class="sensor-grid">
             <article class="card sensor-panel"><div class="sensor-title"><span class="metric-icon scan"><svg><use href="#i-scan"/></svg></span><div><h3>HC-SR04 Ultrasonic</h3><p>Obstacle proximity</p></div><span class="status-chip status-clear">Clear</span></div><div class="sensor-reading"><strong id="sensorDistance">146</strong><span>cm</span></div><div class="chart-labels"><span>Distance · last 60 seconds</span><span>Warning &lt; 60 cm</span></div><svg class="line-chart" viewBox="0 0 500 150" preserveAspectRatio="none"><g class="grid-lines"><path d="M0 25h500M0 75h500M0 125h500"/></g><path class="chart-area blue" d="M0 80 40 60 80 84 120 54 160 62 200 92 240 70 280 42 320 65 360 84 400 56 450 70 500 48V150H0Z"/><path class="chart-line blue" d="M0 80 40 60 80 84 120 54 160 62 200 92 240 70 280 42 320 65 360 84 400 56 450 70 500 48"/></svg><div class="sensor-meta"><span>Range 2–400 cm</span><span>Updated 3 sec ago</span></div></article>
-            <article class="card sensor-panel"><div class="sensor-title"><span class="metric-icon move"><svg><use href="#i-move"/></svg></span><div><h3>MPU6050 Motion</h3><p>Acceleration and tilt</p></div><span class="status-chip status-normal" id="motionSensorStatus">Normal</span></div><div class="axis-readings"><div><span>X-axis</span><strong>0.12 <small>g</small></strong></div><div><span>Y-axis</span><strong>0.04 <small>g</small></strong></div><div><span>Z-axis</span><strong>0.98 <small>g</small></strong></div></div><div class="tilt-card"><div class="tilt-orb"><span></span></div><div><span>MOVEMENT CLASSIFICATION</span><strong id="motionClass">Walking · steady</strong><small id="fallStatus">No fall pattern detected</small></div></div><div class="sensor-meta"><span>TinyML motion model</span><span>Updated 5 sec ago</span></div></article>
+            <article class="card sensor-panel"><div class="sensor-title"><span class="metric-icon move"><svg><use href="#i-move"/></svg></span><div><h3>MPU6050 Motion</h3><p>Acceleration and tilt</p></div><span class="status-chip status-normal" id="motionSensorStatus">Normal</span></div><div class="axis-readings"><div><span>X-axis</span><strong>0.12 <small>g</small></strong></div><div><span>Y-axis</span><strong>0.04 <small>g</small></strong></div><div><span>Z-axis</span><strong>0.98 <small>g</small></strong></div></div><div class="tilt-card"><div class="tilt-orb"><span></span></div><div><span>DEMO MOVEMENT</span><strong id="motionClass">Walking · steady</strong><small id="fallStatus">No model result here</small></div></div><div class="sensor-meta"><span>Illustrative motion sample</span><span>Not live</span></div></article>
             <article class="card sensor-panel"><div class="sensor-title"><span class="metric-icon heart"><svg><use href="#i-heart"/></svg></span><div><h3>MAX30102 Heart Rate</h3><p>Pulse monitoring</p></div><span class="status-chip status-normal">Available</span></div><div class="sensor-reading"><strong id="sensorHeart">76</strong><span>BPM</span></div><div class="chart-labels"><span>Heart rate · last 5 minutes</span><span>Resting range</span></div><svg class="line-chart" viewBox="0 0 500 150" preserveAspectRatio="none"><g class="grid-lines"><path d="M0 25h500M0 75h500M0 125h500"/></g><path class="chart-area red" d="M0 90 45 82 90 94 135 67 180 76 225 60 270 81 315 73 360 92 405 71 450 77 500 69V150H0Z"/><path class="chart-line red" d="M0 90 45 82 90 94 135 67 180 76 225 60 270 81 315 73 360 92 405 71 450 77 500 69"/></svg><div class="sensor-meta"><span>Signal quality: Good</span><span>Updated 8 sec ago</span></div></article>
             <article class="card sensor-panel"><div class="sensor-title"><span class="metric-icon pin"><svg><use href="#i-pin"/></svg></span><div><h3>NEO-6M GPS</h3><p>Position and accuracy</p></div><span class="status-chip status-normal">8 satellites</span></div><div class="gps-coords"><div><span>LATITUDE</span><strong>13.7262° N</strong></div><div><span>LONGITUDE</span><strong>100.5581° E</strong></div></div><div class="signal-bars"><span>GPS signal</span><div><i></i><i></i><i></i><i></i><i></i></div><strong>Good</strong></div><div class="sensor-meta"><span>Accuracy ±6 m</span><span>Updated 4 sec ago</span></div></article>
             <article class="card sensor-panel"><div class="sensor-title"><span class="metric-icon sun"><svg><use href="#i-sun"/></svg></span><div><h3>LDR Light Sensor</h3><p>Ambient light level</p></div><span class="status-chip status-normal">Normal</span></div><div class="sensor-reading"><strong>620</strong><span>lux</span></div><div class="gauge"><div><i style="width:67%"></i></div><div><span>Dark</span><span>Normal</span><span>Bright</span></div></div><div class="sensor-meta"><span>Comfortable environment</span><span>Updated 12 sec ago</span></div></article>
-            <article class="card sensor-panel ai-panel"><div class="sensor-title"><span class="metric-icon camera"><svg><use href="#i-camera"/></svg></span><div><h3>ESP32-S3 + TinyML</h3><p>On-device object classification</p></div><span class="status-chip status-normal">Model active</span></div><div class="ai-detection"><div class="ai-graphic"><span class="scan-corners"></span><svg><use href="#i-scan"/></svg></div><div><span>LATEST DETECTION</span><strong id="aiCategory">Clear path</strong><p id="aiConfidence">No obstacle category detected</p></div></div><div class="detection-history"><div><span class="detection-badge">Person</span><span>94% confidence</span><time>10:36:14</time></div><div><span class="detection-badge">Chair</span><span>89% confidence</span><time>10:28:03</time></div></div><div class="sensor-meta"><span>Model: cane-v2.1</span><span>Updated 6 sec ago</span></div></article>
+            <article class="card sensor-panel ai-panel"><div class="sensor-title"><span class="metric-icon move"><svg><use href="#i-move"/></svg></span><div><h3>Web sensor AI</h3><p>Six cane tilt readings per inference</p></div><span class="status-chip status-warning">Synthetic training</span></div><div class="ai-detection"><div class="ai-graphic"><span class="scan-corners"></span><svg><use href="#i-scan"/></svg></div><div><span>MODEL INPUT</span><strong id="aiCategory">Cane motion</strong><p id="aiConfidence">Select a simulated sequence on Overview to try the model.</p></div></div><div class="sensor-meta"><span>Not validated on a physical cane</span><span>Browser inference</span></div></article>
           </div>
         </section>
 
@@ -282,7 +297,7 @@
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
       <button class="modal-close" id="closeModal" aria-label="Close"><svg><use href="#i-x"/></svg></button>
       <div class="modal-alert-icon"><svg><use href="#i-alert"/></svg></div>
-      <span class="alert-label">EMERGENCY ALERT</span><h2 id="modalTitle">Possible fall detected</h2><p class="modal-lead" id="modalLead">TinyML motion analysis detected a fall-like event. Please contact the user or verify their location.</p>
+      <span class="alert-label">EMERGENCY ALERT</span><h2 id="modalTitle">Possible cane drop</h2><p class="modal-lead" id="modalLead">Please contact the user or verify their location.</p>
       <div class="modal-facts"><div><span>DEVICE / SOURCE</span><strong id="modalDevice">SC-ESP32-001</strong></div><div><span>EVENT TIME</span><strong id="modalTime">Unavailable</strong></div><div class="wide"><span>VALIDATED EVENT LOCATION</span><strong id="modalLocation">GPS unavailable</strong><small id="modalCoordinates">No coordinates are shown unless fix_valid is true.</small></div></div>
       <div class="modal-note"><svg><use href="#i-alert"/></svg><p><strong>Important:</strong> Acknowledging this alert only confirms you have seen it. It does not cancel the emergency or confirm the user is safe.</p></div>
       <div class="modal-actions"><a class="btn btn-secondary maps-link" href="https://www.google.com/maps?q=13.7262,100.5581" target="_blank" rel="noreferrer"><svg><use href="#i-external"/></svg>Open location</a><button class="btn btn-danger" id="acknowledgeButton"><svg><use href="#i-check"/></svg>Acknowledge alert</button></div>

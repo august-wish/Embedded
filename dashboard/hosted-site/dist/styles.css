@@ -267,3 +267,7 @@ main{max-width:1680px}
 .node-extra #nodeFallFlag.is-alert,.node-extra #nodeObstacleFlag.is-alert{color:#ba2e3b}
 @media(max-width:900px){.node-extra{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:560px){.node-extra{grid-template-columns:repeat(2,minmax(0,1fr))}.node-extra>div{padding:10px}}
+.ai-input-control{display:inline-flex;max-width:100%;margin-top:14px;box-shadow:none}
+.ai-input-control .select-wrap{min-width:0}
+.ai-input-control select{max-width:min(100%,290px);font-size:13px}
+@media(max-width:560px){.ai-input-control{width:100%;flex-wrap:wrap}.ai-input-control .select-wrap,.ai-input-control select{width:100%;max-width:none}}

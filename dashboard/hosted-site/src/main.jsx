@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import parse, { attributesToProps, domToReact } from 'html-react-parser';
 import template from './dashboard-template.html';
+import tiltExamples from './tilt-demo-examples.json' with { type: 'json' };
+import { advanceCaneWindow, emptyCaneWindow, predictCaneMotion, SENSOR_AI_MODEL, SENSOR_AI_WINDOW } from './sensor-ai.js';
 
 const markup = template.match(/<body>([\s\S]*?)<script\s+src=/)?.[1];
 if (!markup) throw new Error('Dashboard template body is missing');
@@ -14,20 +16,22 @@ const demoBase = {
   heartValid: true, lightValid: true, gpsValid: true, latitude: 13.7262, longitude: 100.5581,
   gpsAccuracy: 6, freshness: 'sample', schemaVersion: '0.2.1', sourceId: 'NODE_DEMO_01',
   gatewayId: 'GW_DEMO_01', originKind: 'simulated', sourceSeq: 125, nodeFreshness: 'sample', emergency: false, warningType: null,
-  alertType: '', eventTime: 'Unavailable', recentEvents: [], ai: 'No object detected', aiDetail: 'Example model result for presentation',
-  aiValid: true, aiConfidence: null, aiModelName: 'Demo model', aiModelVersion: null,
+  alertType: '', eventTime: 'Unavailable', recentEvents: [], ai: null, aiDetail: null,
+  aiValid: false, aiConfidence: null, aiModelName: null, aiModelVersion: null,
 };
 const scenarios = {
   normal: {},
   high_heart: { status: 'Warning', state: 'warning', safetyMessage: 'Heart rate is higher than the expected resting range. Please check how the user is feeling.', heart: 132, light: 540, movement: 'Stationary', movementChip: 'Resting', movementDetail: 'Minimal movement detected', warningType: 'heart' },
   dark: { status: 'Caution', state: 'warning', safetyMessage: 'The user appears to be in a dark environment. Visibility may be limited.', heart: 75, light: 8, movementDetail: 'Steady movement in low light', warningType: 'dark' },
-  obstacle: { status: 'Warning', state: 'warning', safetyMessage: 'A nearby obstacle was detected. The user is still moving normally.', obstacle: 34, heart: 78, ai: 'Person detected', aiDetail: 'Example camera classification', aiConfidence: 0.94 },
-  fall: { status: 'Emergency', state: 'emergency', safetyMessage: 'Possible fall detected. Immediate caregiver attention is recommended.', movement: 'Possible fall', movementChip: 'Emergency', movementDetail: 'Fall-like motion pattern', heart: 91, emergency: true, alertType: 'Possible fall detected' },
+  obstacle: { status: 'Warning', state: 'warning', safetyMessage: 'A nearby obstacle was detected. The user is still moving normally.', obstacle: 34, heart: 78 },
+  fall: { status: 'Emergency', state: 'emergency', safetyMessage: 'A simulated cane drop requires a caregiver check. This does not prove the person fell.', movement: 'Possible cane drop', movementChip: 'Check user', movementDetail: 'Simulated cane tilt change', heart: 91, emergency: true, alertType: 'Possible cane drop' },
   sos: { status: 'Emergency', state: 'emergency', safetyMessage: 'The SOS button was pressed. Contact the user and verify their location.', movement: 'Stationary', movementChip: 'Check user', movementDetail: 'No movement for 18 sec', heart: 88, emergency: true, alertType: 'SOS button pressed' },
   offline: { status: 'Offline', state: 'offline', safetyMessage: 'Live monitoring is unavailable. Displaying the last known readings from 4 minutes ago.', connection: 'Offline', sync: 'Last seen 4 min ago', movement: 'Unknown', movementChip: 'Offline', movementDetail: 'Live motion unavailable', heart: 74, gpsValid: false, freshness: 'offline', lastUpdatedLabel: '4 min ago' },
 };
 const emptyLive = { ...demoBase, status: 'Waiting for data', state: 'offline', safetyMessage: 'No caregiver sensor readings have arrived for this person. The shared Node feed below is separate.', connection: 'No caregiver data', sync: 'No caregiver readings yet', heart: null, light: null, obstacle: null, sourceSeq: null, nodeFreshness: 'unknown_clock', movement: '—', movementChip: 'No data', movementDetail: 'No movement reading yet', heartValid: false, lightValid: false, gpsValid: false, latitude: null, longitude: null, freshness: 'unknown_clock', originKind: 'unknown', lastUpdatedLabel: 'No caregiver reading yet', sourceId: null, gatewayId: null, sampleTime: null, cloudTime: null, nodeCloudTime: null, recentEvents: [], hasTelemetry: false, ai: null, aiValid: false, aiConfidence: null, aiModelName: null, aiModelVersion: null, aiSourceId: null, aiCloudTime: null, aiFreshness: 'unknown_clock', aiRecordPresent: false };
-const scenarioLabels = { live: 'Live database', normal: 'Normal operation', high_heart: 'High heart rate', dark: 'Dark environment', obstacle: 'Obstacle detected', fall: 'Fall detected', sos: 'SOS triggered', offline: 'Device offline' };
+const scenarioLabels = { live: 'Live database', normal: 'Normal operation', high_heart: 'High heart rate', dark: 'Dark environment', obstacle: 'Obstacle detected', fall: 'Possible cane drop', sos: 'SOS triggered', offline: 'Device offline' };
+const aiExampleLabels = { live: 'Live Node readings', routine_motion: 'Routine motion · sample', stationary_cane: 'Stationary cane · sample', intentional_lean: 'Cane leaned and returned · sample', possible_cane_drop: 'Possible cane drop · sample' };
+const aiResultLabels = { routine_motion: 'Routine cane motion', stationary_cane: 'Cane stationary', intentional_lean: 'Cane leaned and returned', possible_cane_drop: 'Possible cane drop pattern' };
 
 function Icon({ name }) { return <svg><use href={`#i-${name}`} /></svg>; }
 function formatTime(value) {
@@ -114,7 +118,7 @@ function withFirebaseNode(data, node) {
   };
 }
 function ActivityList({ scenario, data }) {
-  const first = scenario === 'high_heart' ? ['heart', 'High heart rate', '132 BPM · check the user'] : scenario === 'dark' ? ['sun', 'Low light detected', '8 lux · visibility may be limited'] : scenario === 'fall' ? ['alert', 'Possible fall detected', 'Emergency event requires attention'] : scenario === 'sos' ? ['alert', 'SOS button pressed', 'Manual emergency triggered'] : scenario === 'obstacle' ? ['scan', 'Obstacle detected', 'Person detected at 34 cm'] : scenario === 'offline' ? ['wifi', 'Device connection lost', 'Last contact was 4 minutes ago'] : ['move', 'Walking detected', 'Movement pattern is normal'];
+  const first = scenario === 'high_heart' ? ['heart', 'High heart rate', '132 BPM · check the user'] : scenario === 'dark' ? ['sun', 'Low light detected', '8 lux · visibility may be limited'] : scenario === 'fall' ? ['alert', 'Possible cane drop', 'Simulated cane motion · check the user'] : scenario === 'sos' ? ['alert', 'SOS button pressed', 'Manual emergency triggered'] : scenario === 'obstacle' ? ['scan', 'Obstacle detected', 'Distance reported at 34 cm'] : scenario === 'offline' ? ['wifi', 'Device connection lost', 'Last contact was 4 minutes ago'] : ['move', 'Walking detected', 'Movement pattern is normal'];
   const items = scenario === 'live'
     ? data.recentEvents?.length
       ? data.recentEvents.slice(0, 4).map((event) => [ 'alert', eventLabel(event.event_type), event.gps?.fix_valid ? 'Validated location attached' : 'Location unavailable', formatTime(event.occurred_at_utc) ])
@@ -125,7 +129,7 @@ function ActivityList({ scenario, data }) {
 function AlertArea({ data, person, acknowledged, onDetails, onAcknowledge }) {
   if (data.nodeFeed === 'firebase' && data.nodeFallAlert === true && !data.emergency) return <div className="active-alert-card"><div className="active-alert-head"><span><Icon name="alert" /></span><div><span className="alert-label">MOCK FEED · FALL FLAG</span><h3>Fall flag reported</h3><p>Firebase reports a fall flag for {person.display_name}. Sensor time and event ID are unavailable; please check on them.</p></div></div><div className="active-alert-details"><div><span>SOURCE</span><strong>Node {data.nodeSourceId}</strong></div><div><span>SEQ</span><strong>{data.sourceSeq}</strong></div><div><span>FETCHED AT</span><strong>{formatTime(data.nodeCloudTime)}</strong></div></div></div>;
   if (!data.emergency) return <div className="empty-state"><span><Icon name={data.state === 'offline' ? 'wifi' : 'shield'} /></span><h3>{data.state === 'offline' ? 'Smart Cane is offline' : 'No active emergency alerts'}</h3><p>{data.state === 'offline' ? 'No recent sensor data has been received.' : 'No urgent safety events require attention.'}</p></div>;
-  return <div className="active-alert-card"><div className="active-alert-head"><span><Icon name="alert" /></span><div><span className="alert-label">ACTIVE EMERGENCY</span><h3>{data.alertType}</h3><p>{data.alertType === 'SOS button pressed' ? 'Manual SOS was triggered by the user.' : 'TinyML motion analysis detected a fall-like event.'}</p></div><button className="btn btn-danger" onClick={onDetails}>View full details</button></div><div className="active-alert-details"><div><span>SOURCE</span><strong>{data.sourceId || person.device_id}</strong></div><div><span>EVENT TIME</span><strong>{data.eventTime || 'Unavailable'}</strong></div><div><span>GPS STATUS</span><strong>{data.gpsValid ? 'Validated GPS position available' : 'GPS unavailable or invalid'}</strong></div></div><div className="active-alert-actions">{data.gpsValid && <a className="btn btn-secondary" href={`https://www.google.com/maps?q=${data.latitude},${data.longitude}`} target="_blank" rel="noreferrer">Open validated location</a>}<button className={`btn ${acknowledged ? 'btn-secondary' : 'btn-danger'}`} onClick={onAcknowledge}>{acknowledged ? 'Acknowledged · emergency active' : 'Acknowledge alert'}</button></div></div>;
+  return <div className="active-alert-card"><div className="active-alert-head"><span><Icon name="alert" /></span><div><span className="alert-label">{data.originKind === 'simulated' ? 'DEMO EMERGENCY' : 'ACTIVE EMERGENCY'}</span><h3>{data.alertType}</h3><p>{data.alertType === 'SOS button pressed' ? 'Manual SOS was triggered by the user.' : data.originKind === 'simulated' ? 'Simulated cane motion suggests a possible drop. Check on the user.' : 'A possible fall event was reported. Check on the user.'}</p></div><button className="btn btn-danger" onClick={onDetails}>View full details</button></div><div className="active-alert-details"><div><span>SOURCE</span><strong>{data.sourceId || person.device_id}</strong></div><div><span>EVENT TIME</span><strong>{data.eventTime || 'Unavailable'}</strong></div><div><span>GPS STATUS</span><strong>{data.gpsValid ? 'Validated GPS position available' : 'GPS unavailable or invalid'}</strong></div></div><div className="active-alert-actions">{data.gpsValid && <a className="btn btn-secondary" href={`https://www.google.com/maps?q=${data.latitude},${data.longitude}`} target="_blank" rel="noreferrer">Open validated location</a>}<button className={`btn ${acknowledged ? 'btn-secondary' : 'btn-danger'}`} onClick={onAcknowledge}>{acknowledged ? 'Acknowledged · emergency active' : 'Acknowledge alert'}</button></div></div>;
 }
 
 function App() {
@@ -140,6 +144,8 @@ function App() {
   const [acknowledged, setAcknowledged] = useState(false);
   const [formMessage, setFormMessage] = useState('');
   const [toast, setToast] = useState('');
+  const [aiInput, setAiInput] = useState('live');
+  const [aiWindow, setAiWindow] = useState(emptyCaneWindow);
   const person = people.find((item) => item.device_id === personId) || initialPerson;
   const data = useMemo(() => scenario === 'live' ? liveData : { ...demoBase, ...scenarios[scenario], sampleTime: null, cloudTime: null }, [scenario, liveData]);
   const heartValid = data.heartValid && data.heart != null;
@@ -155,6 +161,10 @@ function App() {
   const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
   const alertCount = data.emergency || nodeFall ? 1 : 0;
   const aiState = scenario !== 'live' ? 'demo' : !data.aiRecordPresent ? 'none' : !data.aiValid ? 'invalid' : data.aiFreshness === 'fresh' ? 'recent' : 'old';
+  const aiExample = aiInput === 'live' ? null : tiltExamples[aiInput];
+  const liveAiReady = aiInput === 'live' && person.device_id === initialPerson.device_id && aiWindow.samples.length === SENSOR_AI_WINDOW && aiWindow.lastFetchMs !== null && Date.now() - aiWindow.lastFetchMs <= 15000;
+  const webAiResult = useMemo(() => aiExample ? predictCaneMotion(aiExample.tilt_deg) : liveAiReady ? predictCaneMotion(aiWindow.samples) : null, [aiExample, liveAiReady, aiWindow]);
+  const webAiState = aiExample ? 'demo' : liveAiReady ? 'recent' : aiWindow.samples.length === SENSOR_AI_WINDOW ? 'old' : 'none';
 
   useEffect(() => {
     let active = true;
@@ -164,6 +174,7 @@ function App() {
       const [userPayload, peoplePayload] = await Promise.all([sessionResponse.json(), peopleResponse.json()]);
       if (!active) return;
       setSession(userPayload.user);
+      if (userPayload.user?.demo) setAiInput('routine_motion');
       const linked = peoplePayload.people || [];
       setPeople(linked);
       if (linked.length) setPersonId(linked[0].device_id);
@@ -171,6 +182,7 @@ function App() {
     return () => { active = false; };
   }, []);
   useEffect(() => { document.title = `${person.display_name} — Smart Cane Care`; }, [person.display_name]);
+  useEffect(() => { setAiWindow(emptyCaneWindow()); }, [person.device_id]);
   useEffect(() => { document.body.style.overflow = alertModal || peopleModal ? 'hidden' : ''; return () => { document.body.style.overflow = ''; }; }, [alertModal, peopleModal]);
   useEffect(() => {
     if (scenario !== 'live') return;
@@ -189,7 +201,11 @@ function App() {
         try { value = mapLive(await dashboardResponse.json()); } catch { /* Keep the database unavailable state. */ }
       }
       if (person.device_id === initialPerson.device_id && firebaseResponse?.ok) {
-        try { value = withFirebaseNode(value, await firebaseResponse.json()); } catch { /* Keep the D1 reading or demo state. */ }
+        try {
+          const nodeReading = await firebaseResponse.json();
+          value = withFirebaseNode(value, nodeReading);
+          if (active) setAiWindow((current) => advanceCaneWindow(current, nodeReading));
+        } catch { /* Keep the D1 reading or demo state. */ }
       }
       if (active) setLiveData(value);
     }
@@ -243,6 +259,13 @@ function App() {
     heartFreshness: scenario === 'live' ? data.nodeFeed === 'firebase' ? 'Firebase · sensor time unknown' : data.hasTelemetry ? `Latest record: ${data.lastUpdatedLabel}` : 'No reading yet' : 'Demo sample',
     movementFreshness: scenario === 'live' ? data.nodeFeed === 'firebase' ? 'Firebase · sensor time unknown' : data.hasTelemetry ? `Latest record: ${data.lastUpdatedLabel}` : 'No reading yet' : 'Demo sample',
     lightFreshness: scenario === 'live' ? data.nodeFeed === 'firebase' ? 'Firebase · sensor time unknown' : data.hasTelemetry ? `Latest record: ${data.lastUpdatedLabel}` : 'No reading yet' : 'Demo sample',
+    webAiStatus: aiExample ? 'Simulated input' : liveAiReady ? 'Experimental' : webAiState === 'old' ? 'Stale input' : `${aiWindow.samples.length}/${SENSOR_AI_WINDOW} readings`,
+    webAiTitle: webAiResult ? aiResultLabels[webAiResult.label] : person.device_id !== initialPerson.device_id ? 'No Node feed for this person' : webAiState === 'old' ? 'Waiting for a new sequence' : 'Waiting for 6 distinct readings',
+    webAiDetail: webAiResult ? webAiResult.label === 'possible_cane_drop' ? 'The browser model suggests checking the cane. It was trained only on simulated tilt data; this does not confirm a person fell.' : 'The browser model classified six cane tilt readings. Its synthetic training has not been validated on a physical cane.' : aiWindow.samples.length ? 'Repeated seq values are ignored. Six consecutive new readings about five seconds apart are required.' : 'Select a simulated sequence below to try the trained model, or wait for new Node readings.',
+    webAiScore: webAiResult ? `${(webAiResult.score * 100).toFixed(1)}% · uncalibrated` : '—',
+    webAiModel: SENSOR_AI_MODEL,
+    webAiSource: aiExample ? `${aiExample.window_id} · synthetic` : liveAiReady ? `Node ${aiWindow.nodeId} · seq ${aiWindow.samples[0].seq}–${aiWindow.samples.at(-1).seq}` : '—',
+    webAiReceived: aiExample ? 'Simulated sequence' : liveAiReady ? formatTime(aiWindow.samples.at(-1).fetched_at_utc) : 'Unavailable',
     aiStatus: { demo: 'Demo only', none: 'No data', invalid: 'Invalid', recent: 'Recent result', old: 'Last known' }[aiState],
     aiTitle: data.aiValid ? data.ai : aiState === 'invalid' ? 'AI result unavailable' : 'No AI result yet',
     aiDetail: aiState === 'demo' ? data.aiDetail : aiState === 'none' ? 'Waiting for a model result from the device.' : aiState === 'invalid' ? 'The latest model result was marked invalid.' : aiState === 'old' ? 'This is the last recorded classification; no recent AI result has arrived.' : 'Latest classification reported by the device model.',
@@ -262,13 +285,13 @@ function App() {
     nodePulseFlag: data.nodePulseOk == null ? '—' : data.nodePulseOk ? 'OK' : 'Invalid',
     nodeTiltValue: data.nodeTiltDeg == null ? '—' : `${data.nodeTiltDeg}°`,
     gpsAvailability: gpsValid ? '● GPS valid' : '● GPS unavailable', locationLabel: gpsValid ? 'Validated GPS position' : 'Waiting for a valid GPS fix', locationCoordinates: gpsValid ? `${Number(data.latitude).toFixed(6)}°, ${Number(data.longitude).toFixed(6)}°${data.gpsAccuracy != null ? ` · Accuracy ±${data.gpsAccuracy} m` : ''}` : 'Coordinates hidden because fix_valid is false or stale', gpsTimestamp: gpsValid ? formatTime(data.sampleTime || data.cloudTime) : 'Unavailable', markerStatus: gpsValid ? 'Updated just now' : 'No live GPS reading',
-    bannerTitle: data.alertType, bannerCopy: data.alertType === 'SOS button pressed' ? 'The user triggered a manual SOS alert.' : 'TinyML motion analysis detected a fall-like event.',
+    bannerTitle: data.alertType, bannerCopy: data.alertType === 'SOS button pressed' ? 'The user triggered a manual SOS alert.' : scenario === 'live' ? 'A possible fall event was reported. Please check on the user.' : 'Simulated cane motion suggests a possible drop. Please check on the user.',
     cautionLabel: highHeart ? 'HEART RATE CAUTION' : lowLight ? 'LOW LIGHT CAUTION' : 'OBSTACLE FLAG',
     cautionTitle: highHeart ? `High heart rate: ${data.heart} BPM` : lowLight ? `Dark environment${lightValid ? ` · ${data.light}${data.nodeFeed === 'firebase' ? '%' : ' lux'}` : ''}` : `Obstacle reported${data.distanceCm != null ? ` · ${data.distanceCm} cm` : ''}`,
     cautionCopy: data.nodeFeed === 'firebase' ? 'Reported by the Somchai mock feed; sensor time unknown. Please check the user.' : highHeart ? 'Please check how the user is feeling.' : 'Visibility may be limited. Please check the surroundings.',
     caregiverInitials: session?.name?.split(/\s+/).slice(0,2).map((x)=>x[0]).join('').toUpperCase() || 'CG', caregiverName: session?.name || 'Caregiver', caregiverEmail: session?.email || 'Signed in securely', navAlertCount: alertCount,
     alertPageStatus: data.emergency ? acknowledged ? '1 active · acknowledged' : '1 active emergency' : nodeFall ? 'Fall flag · mock feed' : 'No active emergency',
-    modalTitle: data.alertType, modalLead: data.alertType === 'SOS button pressed' ? 'The user manually triggered an SOS alert. Please contact them or verify their latest location.' : 'TinyML motion analysis detected a fall-like event. Please contact the user or verify their location.', modalDevice: `${person.device_id} · ${data.sourceId || person.device_id}`, modalTime: data.eventTime || 'Unavailable', modalLocation: gpsValid ? 'Validated GPS position available' : 'GPS unavailable or invalid', modalCoordinates: gpsValid ? `${Number(data.latitude).toFixed(6)}°, ${Number(data.longitude).toFixed(6)}°` : 'Coordinates are hidden because fix_valid is false or the fix is stale.',
+    modalTitle: data.alertType, modalLead: data.alertType === 'SOS button pressed' ? 'The user manually triggered an SOS alert. Please contact them or verify their latest location.' : scenario === 'live' ? 'A possible fall event was reported. Please contact the user or verify their location.' : 'Simulated cane motion suggests a possible drop. Please contact the user or verify their location.', modalDevice: `${person.device_id} · ${data.sourceId || person.device_id}`, modalTime: data.eventTime || 'Unavailable', modalLocation: gpsValid ? 'Validated GPS position available' : 'GPS unavailable or invalid', modalCoordinates: gpsValid ? `${Number(data.latitude).toFixed(6)}°, ${Number(data.longitude).toFixed(6)}°` : 'Coordinates are hidden because fix_valid is false or the fix is stale.',
     personFormMessage: formMessage,
   };
   const options = { replace(node) {
@@ -280,6 +303,7 @@ function App() {
     if (id === 'page-overview' || id === 'page-alerts') return render({ className: `page ${page === (id === 'page-overview' ? 'overview' : 'alerts') ? 'active' : ''}` });
     if (id === 'personSelect') return <select id={id} aria-label="เลือกผู้ที่อยู่ในการดูแล" value={personId} onChange={(event) => setPersonId(event.target.value)}>{(people.length ? people : [initialPerson]).map((item) => <option key={item.device_id} value={item.device_id}>{item.display_name}</option>)}</select>;
     if (id === 'scenarioSelect') return <select id={id} value={scenario} onChange={(event) => { setScenario(event.target.value); setAcknowledged(false); }}>{Object.entries(scenarioLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>;
+    if (id === 'aiInputSelect') return <select id={id} aria-label="Choose input for the browser AI model" value={aiInput} onChange={(event) => setAiInput(event.target.value)}>{Object.entries(aiExampleLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>;
     if (id === 'safetyCard') return render({ className: `safety-card state-${data.state}` });
     if (id === 'nodeTraceLabel') return render({ className: data.nodeFreshness === 'sample' ? 'sample-label' : '' }, overrides[id]);
     if (id === 'safetyStatusIcon') return render({}, <><Icon name={data.state === 'safe' ? 'shield' : data.state === 'offline' || data.state === 'node' ? 'wifi' : 'alert'} /><span className="pulse-ring" /></>);
@@ -289,7 +313,9 @@ function App() {
     if (id === 'nodeExtra') return render({ hidden: data.nodeFeed !== 'firebase' });
     if (id === 'nodeFallFlag' || id === 'nodeObstacleFlag') return render({ className: id === 'nodeFallFlag' ? nodeFall ? 'is-alert' : '' : nodeObstacle ? 'is-alert' : '' }, overrides[id]);
     if (id === 'heartCard' || id === 'lightCard') return render({ className: `metric-card ${(id === 'heartCard' && highHeart) || (id === 'lightCard' && lowLight) ? 'warning-metric' : ''}` });
-    if (id === 'aiSummaryCard') return render({ className: `ai-summary-card ai-${aiState}` });
+    if (id === 'webAiCard') return render({ className: `ai-summary-card ai-${webAiState}` });
+    if (id === 'webAiStatus') return render({ className: `status-chip ${webAiState === 'recent' ? 'status-normal' : webAiState === 'demo' ? 'status-warning' : 'status-muted'}` }, overrides[id]);
+    if (id === 'aiSummaryCard') return render({ className: `ai-summary-card ai-${aiState}`, hidden: scenario !== 'live' || !data.aiRecordPresent });
     if (id === 'aiStatus') return render({ className: `status-chip ${aiState === 'recent' ? 'status-normal' : aiState === 'old' || aiState === 'invalid' || aiState === 'demo' ? 'status-warning' : 'status-muted'}` }, overrides[id]);
     if (id === 'heartVisual' || id === 'movementVisual' || id === 'lightVisual') return scenario === 'live' ? <div className="metric-live-note">{data.nodeFeed === 'firebase' ? 'Single Node reading · no trend available' : data.hasTelemetry ? 'Trend data unavailable' : 'Waiting for caregiver sensor data'}</div> : render();
     if (id === 'heartChip' || id === 'lightChip') return render({ className: `status-chip ${id === 'heartChip' ? highHeart ? 'status-danger' : !heartValid ? 'status-muted' : 'status-normal' : lowLight ? 'status-warning' : !lightValid ? 'status-muted' : 'status-normal'}` }, overrides[id]);

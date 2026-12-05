@@ -25,3 +25,7 @@ npm test
 Production URL: `https://smart-cane-care.vercel.app/`. The Vercel project is linked locally under `boomudms-projects/smart-cane-care`. Deploy from this directory with `npx vercel deploy --prod`; the GitHub integration is not connected, so pushing this repository alone does not update Vercel. Keep `.env.local` and `.vercel/` out of Git.
 
 For presentations, Vercel can also accept a separate read-only demo login. Its email, scrypt password verifier, and session signing secret live only in the Vercel production environment as `SMARTCANE_DEMO_EMAIL`, `SMARTCANE_DEMO_PASSWORD_VERIFIER`, and `SMARTCANE_DEMO_SESSION_SECRET`. The demo session lasts one day, returns only Somchai's public Firebase mock feed, and cannot read or change D1 caregiver data. The existing Site login is unchanged. Rotate or remove the demo variables after the presentation, then redeploy Vercel.
+
+## Web sensor AI
+
+Run `npm run train:mock-ai` to train and export the browser model from the synthetic dataset described in `mock-data/README.md`. The Overview's Web sensor AI card can classify four cane-motion patterns from six successive tilt readings. Its sample selector runs the trained model on simulated inputs; live mode waits for six distinct, consecutive Node `seq` values. The model was trained and tested only against generated examples, so its score is uncalibrated and it does not automatically create emergency events. Device AI results, if received through the Cloud API, remain in a separate card. This is not evidence that on-device AI or real-world fall detection works.

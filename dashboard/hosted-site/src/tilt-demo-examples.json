@@ -1,0 +1,46 @@
+{
+  "routine_motion": {
+    "window_id": "SIM-0093",
+    "tilt_deg": [
+      6.3,
+      0.9,
+      -9.9,
+      -11.4,
+      0.3,
+      7.1
+    ]
+  },
+  "stationary_cane": {
+    "window_id": "SIM-0197",
+    "tilt_deg": [
+      -4.5,
+      -4.7,
+      -2.4,
+      -4.2,
+      -3.1,
+      -2.5
+    ]
+  },
+  "intentional_lean": {
+    "window_id": "SIM-0294",
+    "tilt_deg": [
+      2.2,
+      30.1,
+      68.2,
+      83.5,
+      44.5,
+      12.3
+    ]
+  },
+  "possible_cane_drop": {
+    "window_id": "SIM-0393",
+    "tilt_deg": [
+      -5.9,
+      -10.3,
+      -5.6,
+      52,
+      56.8,
+      56
+    ]
+  }
+}

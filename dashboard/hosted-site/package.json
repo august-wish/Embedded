@@ -6,7 +6,8 @@
     "build": "node scripts/build-react.mjs && node scripts/build-worker.mjs",
     "build:vercel": "npm run build && node scripts/build-vercel.mjs",
     "generate:mock-ai": "node scripts/generate-mock-ai-training-data.mjs",
-    "test": "node scripts/test-worker.mjs && node scripts/test-vercel-proxy.mjs"
+    "train:mock-ai": "npm run generate:mock-ai && node scripts/train-sensor-ai.mjs",
+    "test": "node scripts/test-worker.mjs && node scripts/test-vercel-proxy.mjs && node scripts/test-sensor-ai.mjs"
   },
   "dependencies": {
     "html-react-parser": "^5.2.10",
@@ -14,6 +15,7 @@
     "react-dom": "^19.2.0"
   },
   "devDependencies": {
+    "@tensorflow/tfjs": "^4.22.0",
     "esbuild": "^0.25.12"
   }
 }
