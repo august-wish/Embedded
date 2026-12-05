@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261205-firebase-somchai">
+<link rel="stylesheet" href="styles.css?v=20261205-header-flow">
 </head>
 <body>
   <svg class="svg-sprite" aria-hidden="true">
@@ -54,7 +54,7 @@
             <div class="sync-status"><span class="connection-dot"></span><div><strong id="headerConnection">Live</strong><span id="syncTime">Synced just now</span></div></div>
             <div class="last-sync"><span>Last sync</span><strong id="lastSyncTop">Waiting for data</strong></div>
             <button class="icon-button bell-button" id="bellButton" aria-label="Notifications"><svg><use href="#i-bell"/></svg><span class="notification-dot" id="notificationDot" hidden></span></button>
-            <button class="header-signout" id="logoutButton" type="button">ออกจากระบบ</button>
+            <button class="header-signout" id="logoutButton" type="button">Log out</button>
           </div>
         </div>
         <nav class="header-nav" aria-label="Primary navigation">
@@ -321,6 +321,6 @@
     </div>
   </div>
   <div class="toast" id="toast" role="status" hidden><svg><use href="#i-check"/></svg><div><strong>Alert acknowledged</strong><span>Emergency remains active until safety is verified.</span></div></div>
-  <script src="app.js?v=20261111-reference-match-2"></script>
+  <script src="app.js?v=20261205-header-flow"></script>
 </body>
 </html>
