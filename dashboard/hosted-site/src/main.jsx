@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import parse, { attributesToProps, domToReact } from 'html-react-parser';
 import template from './dashboard-template.html';
-import tiltExamples from './tilt-demo-examples.json' with { type: 'json' };
 import { advanceCaneWindow, emptyCaneWindow, predictCaneMotion, SENSOR_AI_MODEL, SENSOR_AI_WINDOW } from './sensor-ai.js';
 
 const markup = template.match(/<body>([\s\S]*?)<script\s+src=/)?.[1];
@@ -30,7 +29,6 @@ const scenarios = {
 };
 const emptyLive = { ...demoBase, status: 'Waiting for data', state: 'offline', safetyMessage: 'No caregiver sensor readings have arrived for this person. The shared Node feed below is separate.', connection: 'No caregiver data', sync: 'No caregiver readings yet', heart: null, light: null, obstacle: null, sourceSeq: null, nodeFreshness: 'unknown_clock', movement: '—', movementChip: 'No data', movementDetail: 'No movement reading yet', heartValid: false, lightValid: false, gpsValid: false, latitude: null, longitude: null, freshness: 'unknown_clock', originKind: 'unknown', lastUpdatedLabel: 'No caregiver reading yet', sourceId: null, gatewayId: null, sampleTime: null, cloudTime: null, nodeCloudTime: null, recentEvents: [], hasTelemetry: false, ai: null, aiValid: false, aiConfidence: null, aiModelName: null, aiModelVersion: null, aiSourceId: null, aiCloudTime: null, aiFreshness: 'unknown_clock', aiRecordPresent: false };
 const scenarioLabels = { live: 'Live database', normal: 'Normal operation', high_heart: 'High heart rate', dark: 'Dark environment', obstacle: 'Obstacle detected', fall: 'Possible cane drop', sos: 'SOS triggered', offline: 'Device offline' };
-const aiExampleLabels = { live: 'Live Node readings', routine_motion: 'Routine motion · sample', stationary_cane: 'Stationary cane · sample', intentional_lean: 'Cane leaned and returned · sample', possible_cane_drop: 'Possible cane drop · sample' };
 const aiResultLabels = { routine_motion: 'Routine cane motion', stationary_cane: 'Cane stationary', intentional_lean: 'Cane leaned and returned', possible_cane_drop: 'Possible cane drop pattern' };
 
 function Icon({ name }) { return <svg><use href={`#i-${name}`} /></svg>; }
@@ -144,7 +142,6 @@ function App() {
   const [acknowledged, setAcknowledged] = useState(false);
   const [formMessage, setFormMessage] = useState('');
   const [toast, setToast] = useState('');
-  const [aiInput, setAiInput] = useState('live');
   const [aiWindow, setAiWindow] = useState(emptyCaneWindow);
   const person = people.find((item) => item.device_id === personId) || initialPerson;
   const data = useMemo(() => scenario === 'live' ? liveData : { ...demoBase, ...scenarios[scenario], sampleTime: null, cloudTime: null }, [scenario, liveData]);
@@ -161,10 +158,9 @@ function App() {
   const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
   const alertCount = data.emergency || nodeFall ? 1 : 0;
   const aiState = scenario !== 'live' ? 'demo' : !data.aiRecordPresent ? 'none' : !data.aiValid ? 'invalid' : data.aiFreshness === 'fresh' ? 'recent' : 'old';
-  const aiExample = aiInput === 'live' ? null : tiltExamples[aiInput];
-  const liveAiReady = aiInput === 'live' && person.device_id === initialPerson.device_id && aiWindow.samples.length === SENSOR_AI_WINDOW && aiWindow.lastFetchMs !== null && Date.now() - aiWindow.lastFetchMs <= 15000;
-  const webAiResult = useMemo(() => aiExample ? predictCaneMotion(aiExample.tilt_deg) : liveAiReady ? predictCaneMotion(aiWindow.samples) : null, [aiExample, liveAiReady, aiWindow]);
-  const webAiState = aiExample ? 'demo' : liveAiReady ? 'recent' : aiWindow.samples.length === SENSOR_AI_WINDOW ? 'old' : 'none';
+  const liveAiReady = person.device_id === initialPerson.device_id && aiWindow.samples.length === SENSOR_AI_WINDOW && aiWindow.lastFetchMs !== null && Date.now() - aiWindow.lastFetchMs <= 15000;
+  const webAiResult = useMemo(() => liveAiReady ? predictCaneMotion(aiWindow.samples) : null, [liveAiReady, aiWindow]);
+  const webAiState = liveAiReady ? 'recent' : aiWindow.samples.length === SENSOR_AI_WINDOW ? 'old' : 'none';
 
   useEffect(() => {
     let active = true;
@@ -174,7 +170,6 @@ function App() {
       const [userPayload, peoplePayload] = await Promise.all([sessionResponse.json(), peopleResponse.json()]);
       if (!active) return;
       setSession(userPayload.user);
-      if (userPayload.user?.demo) setAiInput('routine_motion');
       const linked = peoplePayload.people || [];
       setPeople(linked);
       if (linked.length) setPersonId(linked[0].device_id);
@@ -259,13 +254,13 @@ function App() {
     heartFreshness: scenario === 'live' ? data.nodeFeed === 'firebase' ? 'Firebase · sensor time unknown' : data.hasTelemetry ? `Latest record: ${data.lastUpdatedLabel}` : 'No reading yet' : 'Demo sample',
     movementFreshness: scenario === 'live' ? data.nodeFeed === 'firebase' ? 'Firebase · sensor time unknown' : data.hasTelemetry ? `Latest record: ${data.lastUpdatedLabel}` : 'No reading yet' : 'Demo sample',
     lightFreshness: scenario === 'live' ? data.nodeFeed === 'firebase' ? 'Firebase · sensor time unknown' : data.hasTelemetry ? `Latest record: ${data.lastUpdatedLabel}` : 'No reading yet' : 'Demo sample',
-    webAiStatus: aiExample ? 'Simulated input' : liveAiReady ? 'Experimental' : webAiState === 'old' ? 'Stale input' : `${aiWindow.samples.length}/${SENSOR_AI_WINDOW} readings`,
+    webAiStatus: liveAiReady ? 'Experimental' : webAiState === 'old' ? 'Stale input' : `${aiWindow.samples.length}/${SENSOR_AI_WINDOW} readings`,
     webAiTitle: webAiResult ? aiResultLabels[webAiResult.label] : person.device_id !== initialPerson.device_id ? 'No Node feed for this person' : webAiState === 'old' ? 'Waiting for a new sequence' : 'Waiting for 6 distinct readings',
-    webAiDetail: webAiResult ? webAiResult.label === 'possible_cane_drop' ? 'The browser model suggests checking the cane. It was trained only on simulated tilt data; this does not confirm a person fell.' : 'The browser model classified six cane tilt readings. Its synthetic training has not been validated on a physical cane.' : aiWindow.samples.length ? 'Repeated seq values are ignored. Six consecutive new readings about five seconds apart are required.' : 'Select a simulated sequence below to try the trained model, or wait for new Node readings.',
+    webAiDetail: webAiResult ? webAiResult.label === 'possible_cane_drop' ? 'The browser model suggests checking the cane. It was trained only on simulated tilt data; this does not confirm a person fell.' : 'The browser model classified six cane tilt readings. Its synthetic training has not been validated on a physical cane.' : aiWindow.samples.length ? 'Repeated seq values are ignored. Six consecutive new readings about five seconds apart are required.' : 'Waiting for six new Node tilt readings to run the browser model.',
     webAiScore: webAiResult ? `${(webAiResult.score * 100).toFixed(1)}% · uncalibrated` : '—',
     webAiModel: SENSOR_AI_MODEL,
-    webAiSource: aiExample ? `${aiExample.window_id} · synthetic` : liveAiReady ? `Node ${aiWindow.nodeId} · seq ${aiWindow.samples[0].seq}–${aiWindow.samples.at(-1).seq}` : '—',
-    webAiReceived: aiExample ? 'Simulated sequence' : liveAiReady ? formatTime(aiWindow.samples.at(-1).fetched_at_utc) : 'Unavailable',
+    webAiSource: liveAiReady ? `Node ${aiWindow.nodeId} · seq ${aiWindow.samples[0].seq}–${aiWindow.samples.at(-1).seq}` : '—',
+    webAiReceived: liveAiReady ? formatTime(aiWindow.samples.at(-1).fetched_at_utc) : 'Unavailable',
     aiStatus: { demo: 'Demo only', none: 'No data', invalid: 'Invalid', recent: 'Recent result', old: 'Last known' }[aiState],
     aiTitle: data.aiValid ? data.ai : aiState === 'invalid' ? 'AI result unavailable' : 'No AI result yet',
     aiDetail: aiState === 'demo' ? data.aiDetail : aiState === 'none' ? 'Waiting for a model result from the device.' : aiState === 'invalid' ? 'The latest model result was marked invalid.' : aiState === 'old' ? 'This is the last recorded classification; no recent AI result has arrived.' : 'Latest classification reported by the device model.',
@@ -303,7 +298,6 @@ function App() {
     if (id === 'page-overview' || id === 'page-alerts') return render({ className: `page ${page === (id === 'page-overview' ? 'overview' : 'alerts') ? 'active' : ''}` });
     if (id === 'personSelect') return <select id={id} aria-label="เลือกผู้ที่อยู่ในการดูแล" value={personId} onChange={(event) => setPersonId(event.target.value)}>{(people.length ? people : [initialPerson]).map((item) => <option key={item.device_id} value={item.device_id}>{item.display_name}</option>)}</select>;
     if (id === 'scenarioSelect') return <select id={id} value={scenario} onChange={(event) => { setScenario(event.target.value); setAcknowledged(false); }}>{Object.entries(scenarioLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>;
-    if (id === 'aiInputSelect') return <select id={id} aria-label="Choose input for the browser AI model" value={aiInput} onChange={(event) => setAiInput(event.target.value)}>{Object.entries(aiExampleLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>;
     if (id === 'safetyCard') return render({ className: `safety-card state-${data.state}` });
     if (id === 'nodeTraceLabel') return render({ className: data.nodeFreshness === 'sample' ? 'sample-label' : '' }, overrides[id]);
     if (id === 'safetyStatusIcon') return render({}, <><Icon name={data.state === 'safe' ? 'shield' : data.state === 'offline' || data.state === 'node' ? 'wifi' : 'alert'} /><span className="pulse-ring" /></>);

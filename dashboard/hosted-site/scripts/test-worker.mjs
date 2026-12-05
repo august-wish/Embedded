@@ -135,7 +135,7 @@ const protectedApp = await request("/app", { headers: cookieHeaders });
 assert.equal(protectedApp.status, 200);
 const appText = await protectedApp.text();
 assert.match(appText, /id="root"/);
-assert.match(appText, /app\.js\?v=20261205-firebase-somchai/);
+assert.match(appText, /app\.js\?v=[a-z0-9-]+/);
 
 const appScript = await request("/app.js");
 assert.equal(appScript.status, 200);

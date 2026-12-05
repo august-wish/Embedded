@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261205-header-flow">
+<link rel="stylesheet" href="styles.css?v=20261205-live-ai-only">
 </head>
 <body>
   <svg class="svg-sprite" aria-hidden="true">
@@ -156,7 +156,6 @@
               <div class="ai-summary-top"><span class="section-kicker">WEB SENSOR AI · CANE MOTION</span><span class="status-chip status-muted" id="webAiStatus">0/6 readings</span></div>
               <h3 id="webAiTitle">Waiting for 6 distinct readings</h3>
               <p id="webAiDetail">The model runs in this browser using six cane tilt readings.</p>
-              <div class="scenario-control ai-input-control"><label for="aiInputSelect">Try input</label><div class="select-wrap"><select id="aiInputSelect"><option value="live">Live Node readings</option></select></div></div>
             </div>
             <div class="ai-summary-facts">
               <div><span>MODEL SCORE</span><strong id="webAiScore">—</strong></div>
@@ -250,7 +249,7 @@
             <article class="card sensor-panel"><div class="sensor-title"><span class="metric-icon heart"><svg><use href="#i-heart"/></svg></span><div><h3>MAX30102 Heart Rate</h3><p>Pulse monitoring</p></div><span class="status-chip status-normal">Available</span></div><div class="sensor-reading"><strong id="sensorHeart">76</strong><span>BPM</span></div><div class="chart-labels"><span>Heart rate · last 5 minutes</span><span>Resting range</span></div><svg class="line-chart" viewBox="0 0 500 150" preserveAspectRatio="none"><g class="grid-lines"><path d="M0 25h500M0 75h500M0 125h500"/></g><path class="chart-area red" d="M0 90 45 82 90 94 135 67 180 76 225 60 270 81 315 73 360 92 405 71 450 77 500 69V150H0Z"/><path class="chart-line red" d="M0 90 45 82 90 94 135 67 180 76 225 60 270 81 315 73 360 92 405 71 450 77 500 69"/></svg><div class="sensor-meta"><span>Signal quality: Good</span><span>Updated 8 sec ago</span></div></article>
             <article class="card sensor-panel"><div class="sensor-title"><span class="metric-icon pin"><svg><use href="#i-pin"/></svg></span><div><h3>NEO-6M GPS</h3><p>Position and accuracy</p></div><span class="status-chip status-normal">8 satellites</span></div><div class="gps-coords"><div><span>LATITUDE</span><strong>13.7262° N</strong></div><div><span>LONGITUDE</span><strong>100.5581° E</strong></div></div><div class="signal-bars"><span>GPS signal</span><div><i></i><i></i><i></i><i></i><i></i></div><strong>Good</strong></div><div class="sensor-meta"><span>Accuracy ±6 m</span><span>Updated 4 sec ago</span></div></article>
             <article class="card sensor-panel"><div class="sensor-title"><span class="metric-icon sun"><svg><use href="#i-sun"/></svg></span><div><h3>LDR Light Sensor</h3><p>Ambient light level</p></div><span class="status-chip status-normal">Normal</span></div><div class="sensor-reading"><strong>620</strong><span>lux</span></div><div class="gauge"><div><i style="width:67%"></i></div><div><span>Dark</span><span>Normal</span><span>Bright</span></div></div><div class="sensor-meta"><span>Comfortable environment</span><span>Updated 12 sec ago</span></div></article>
-            <article class="card sensor-panel ai-panel"><div class="sensor-title"><span class="metric-icon move"><svg><use href="#i-move"/></svg></span><div><h3>Web sensor AI</h3><p>Six cane tilt readings per inference</p></div><span class="status-chip status-warning">Synthetic training</span></div><div class="ai-detection"><div class="ai-graphic"><span class="scan-corners"></span><svg><use href="#i-scan"/></svg></div><div><span>MODEL INPUT</span><strong id="aiCategory">Cane motion</strong><p id="aiConfidence">Select a simulated sequence on Overview to try the model.</p></div></div><div class="sensor-meta"><span>Not validated on a physical cane</span><span>Browser inference</span></div></article>
+            <article class="card sensor-panel ai-panel"><div class="sensor-title"><span class="metric-icon move"><svg><use href="#i-move"/></svg></span><div><h3>Web sensor AI</h3><p>Six cane tilt readings per inference</p></div><span class="status-chip status-warning">Synthetic training</span></div><div class="ai-detection"><div class="ai-graphic"><span class="scan-corners"></span><svg><use href="#i-scan"/></svg></div><div><span>MODEL INPUT</span><strong id="aiCategory">Cane motion</strong><p id="aiConfidence">The browser model runs when six distinct Node readings arrive.</p></div></div><div class="sensor-meta"><span>Not validated on a physical cane</span><span>Browser inference</span></div></article>
           </div>
         </section>
 
@@ -321,6 +320,6 @@
     </div>
   </div>
   <div class="toast" id="toast" role="status" hidden><svg><use href="#i-check"/></svg><div><strong>Alert acknowledged</strong><span>Emergency remains active until safety is verified.</span></div></div>
-  <script src="app.js?v=20261205-header-flow"></script>
+  <script src="app.js?v=20261205-live-ai-only"></script>
 </body>
 </html>
