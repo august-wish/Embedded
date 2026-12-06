@@ -1,0 +1,12 @@
+{
+  "node_id": 1,
+  "seq": 2336,
+  "distance_cm": 59.3,
+  "tilt_deg": 1.8,
+  "bpm": 0,
+  "pulse_ok": false,
+  "light_pct": 6,
+  "is_dark": true,
+  "obstacle": true,
+  "fall_alert": false
+}

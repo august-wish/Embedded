@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Offline, non-authoritative checks for Smart Cane Interface Contract v0.2.
+"""Offline, non-authoritative checks for Smart Cane Interface Contract v0.3.
+
+v0.3 adds checks for the as-built Firebase RTDB records (firebase.latest,
+firebase.gps, firebase.sos). The binary ESP-NOW checks below are unchanged and
+still unverified against any firmware in the repo.
 
 Everything in this file is a PROPOSED candidate. This is not production firmware,
 not an API contract, and not evidence that physical components work. The Sensor
@@ -161,6 +165,77 @@ def validate_gps(gps: dict) -> None:
                 "GPS without fix must not expose stale coordinates as current")
 
 
+# ---------------------------------------------------------------------------
+# As-built Firebase RTDB shapes (contract v0.3, section 6A). These describe what
+# the team's live feed at smart_cane/ contained on 6 Dec 2026, not a design.
+# The writer firmware is not in the repo, so these checks follow observed data.
+# ---------------------------------------------------------------------------
+
+def _number(value: Any) -> bool:
+    return type(value) in (int, float)
+
+
+def validate_firebase_latest(obj: dict) -> None:
+    """smart_cane/latest (same shape as smart_cane/sensors)."""
+    require(isinstance(obj, dict), "JSON root must be object")
+    require(require_field(obj, "node_id", int) >= 0, "node_id must be nonnegative integer")
+    require(require_field(obj, "seq", int) >= 0, "seq must be nonnegative integer")
+    distance = obj.get("distance_cm")
+    require(distance == "invalid" or (_number(distance) and 0 <= distance <= 1000),
+            'distance_cm must be a number 0..1000 or the string "invalid"')
+    for key in ("pulse_ok", "is_dark", "obstacle", "fall_alert"):
+        require_field(obj, key, bool)
+    require(_number(obj.get("bpm")), "bpm must be number")
+    # Observed: bpm is 0 when pulse_ok is false. Consumers must read bpm only if pulse_ok.
+    if obj["pulse_ok"]:
+        require(20 <= obj["bpm"] <= 240, "bpm out of range while pulse_ok is true")
+    light = obj.get("light_pct")
+    require(_number(light) and 0 <= light <= 100, "light_pct must be number 0..100")
+    tilt = obj.get("tilt_deg")
+    require(_number(tilt) and -180 <= tilt <= 180, "tilt_deg must be number -180..180")
+
+
+def validate_firebase_gps(obj: dict) -> None:
+    """smart_cane/gps."""
+    require(isinstance(obj, dict), "JSON root must be object")
+    require_field(obj, "valid", bool)
+    require_field(obj, "simulated", bool)
+    if obj["valid"]:
+        require(_number(obj.get("lat")) and -90 <= obj["lat"] <= 90, "invalid gps.lat")
+        require(_number(obj.get("lng")) and -180 <= obj["lng"] <= 180, "invalid gps.lng")
+
+
+def validate_firebase_sos(obj: dict) -> None:
+    """smart_cane/sos."""
+    require(isinstance(obj, dict), "JSON root must be object")
+    for key in ("active", "alert", "simulated"):
+        require_field(obj, key, bool)
+    require(require_field(obj, "updated_ms", int) >= 0, "updated_ms must be nonnegative integer")
+    for key in ("lat", "lng"):
+        if key in obj and obj[key] is not None:
+            require(_number(obj[key]), f"sos.{key} must be number or null")
+
+
+FIREBASE_VALIDATORS = {
+    "firebase.latest": validate_firebase_latest,
+    "firebase.gps": validate_firebase_gps,
+    "firebase.sos": validate_firebase_sos,
+}
+
+
+def firebase_fixtures() -> tuple[dict, dict, dict]:
+    # Values shaped like the live feed; coordinates are fake (central Bangkok area).
+    latest = {"node_id": 1, "seq": 2336, "distance_cm": 59.3, "tilt_deg": 1.8,
+              "bpm": 0, "pulse_ok": False, "light_pct": 6, "is_dark": True,
+              "obstacle": True, "fall_alert": False}
+    gps = {"lat": 13.7, "lng": 100.5, "maps_url": "https://www.google.com/maps?q=13.700000,100.500000",
+           "simulated": True, "valid": True}
+    sos = {"active": False, "alert": False, "lat": 13.7, "lng": 100.5,
+           "maps_url": "https://www.google.com/maps?q=13.700000,100.500000",
+           "simulated": True, "updated_ms": 587923}
+    return latest, gps, sos
+
+
 def fixtures() -> tuple[dict, dict, dict, dict]:
     node = {
         "schema_version": 1, "kind": "cloud.telemetry", "record_id": "GW_01:NODE_01:BOOT_A1:125",
@@ -260,6 +335,24 @@ def run_self_test() -> int:
     check("C08 reject negative source_seq (CR-01)",
           lambda: validate_logical("dashboard.latest", bad4), True)
 
+    fb_latest, fb_gps, fb_sos = firebase_fixtures()
+    check("F01 Firebase latest as observed (no pulse, bpm 0)",
+          lambda: validate_firebase_latest(fb_latest))
+    check("F02 Firebase latest with distance \"invalid\"",
+          lambda: validate_firebase_latest({**fb_latest, "distance_cm": "invalid"}))
+    check("F03 Firebase latest with valid pulse",
+          lambda: validate_firebase_latest({**fb_latest, "pulse_ok": True, "bpm": 72}))
+    check("F04 reject pulse_ok true with bpm 0",
+          lambda: validate_firebase_latest({**fb_latest, "pulse_ok": True}), True)
+    check("F05 reject node_id as string",
+          lambda: validate_firebase_latest({**fb_latest, "node_id": "NODE_01"}), True)
+    check("F06 reject missing seq",
+          lambda: validate_firebase_latest({k: v for k, v in fb_latest.items() if k != "seq"}), True)
+    check("F07 Firebase gps", lambda: validate_firebase_gps(fb_gps))
+    check("F08 reject gps valid without lat",
+          lambda: validate_firebase_gps({k: v for k, v in fb_gps.items() if k != "lat"}), True)
+    check("F09 Firebase sos", lambda: validate_firebase_sos(fb_sos))
+
     print(f"\n{passed}/{passed} offline candidate checks PASS")
     print("NOT TESTED: radio, MCU serializers, real Cloud writes, Discord delivery, AI/actuator.")
     print("IMPORTANT: little-endian 0x5343 yields bytes 43 53 ('CS'), not ASCII 'SC'.")
@@ -279,7 +372,8 @@ def main() -> int:
     mode.add_argument("--validate-json", metavar="FILE", help="check a logical JSON fixture")
     parser.add_argument("--hex", default="", help="frame in hexadecimal (required with --decode)")
     parser.add_argument("--kind", choices=("cloud.telemetry", "cloud.gateway_telemetry",
-                                           "system.event", "dashboard.latest"),
+                                           "system.event", "dashboard.latest",
+                                           *FIREBASE_VALIDATORS),
                         help="logical kind (required with --validate-json)")
     args = parser.parse_args()
     try:
@@ -292,7 +386,11 @@ def main() -> int:
         else:
             require(bool(args.kind), "--kind is required with --validate-json")
             with open(args.validate_json, "r", encoding="utf-8") as f:
-                validate_logical(args.kind, json.load(f))
+                data = json.load(f)
+            if args.kind in FIREBASE_VALIDATORS:
+                FIREBASE_VALIDATORS[args.kind](data)
+            else:
+                validate_logical(args.kind, data)
             print(f"PASS candidate logical checks: {args.kind}")
         return 0
     except (CandidateValidationError, ValueError, OSError, json.JSONDecodeError) as exc:
