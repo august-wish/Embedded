@@ -25,6 +25,33 @@ This is an assistive **prototype**, not a replacement for an ordinary cane or a 
 
 ## 2. Proposed system topology
 
+### 2.0 As built (6 Dec 2026) — real build wins over the proposal below
+
+Source: repo `main` @ `8e69fcc` + read-only check of Firebase RTDB (evidence F-02). Dashed lines = not seen in repo code, owner to confirm.
+
+```mermaid
+flowchart TD
+  N["Sensor Node<br/>code not in repo"]
+  W["Unknown writer<br/>firmware not in repo"]
+  G["Gateway ESP32-CAM<br/>gateway/Cam_codeesp.ino<br/>Edge Impulse · MAX30102 · GPS · SOS"]
+  S["SG90 servo<br/>90° for 500 ms"]
+  F["Firebase RTDB<br/>smart_cane/latest, gps, sos"]
+  V["Dashboard (Vercel)<br/>api/proxy.js"]
+  K["Cloudflare Worker + D1<br/>(no firmware posts here yet)"]
+  A["Discord webhook"]
+
+  N -. "ESP-NOW? unknown" .-> G
+  W -. "writes" .-> F
+  G -->|"AI score > 0.5"| S
+  G -->|"HTTPS, direct"| A
+  F --> V
+  K --> V
+```
+
+Contract details: `docs/interface/INTERFACE_CONTRACT.md` sections 0 and 6A.
+
+### Proposal baseline (v0.2, kept for the report)
+
 The following reflects the submitted **Embedded System Proposal**, not verified final hardware.
 
 | Layer | Location | Proposed hardware/services | Role |

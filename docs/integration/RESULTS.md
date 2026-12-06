@@ -1,6 +1,8 @@
 # Integration Results
 
-Owner: Thiti Wanganuttara. Updated: 14 Nov 2026.
+Owner: Thiti Wanganuttara. Updated: 6 Dec 2026.
+
+> **6 Dec 2026:** real build differs from the v0.2 plan (ESP32-CAM, Firebase RTDB, direct Discord, no ESP-NOW code in repo). See evidence F-02 and contract v0.3 section 0. The test list below is unchanged; IDs that assume ESP-NOW (G1, H01, H02) wait on owner answers.
 
 **Rules**
 - Status is only `PASS`, `FAIL` or `NOT TESTED`.
@@ -62,13 +64,17 @@ When the two disagree, the PM's sheet is the plan and this file records the evid
 | Validator: 22 candidate checks | PASS (offline) | 16 Nov 2026 | `py tools/validator/candidate_validator.py --self-test` |
 | Mock chain: 12 automated tests | PASS (offline) | 14 Nov 2026 | `py -m unittest discover -s tools/mock -v` |
 | Mock demo: 1 node, 30% radio loss, all delivered after retries | PASS (mock) | 14 Nov 2026 | `py tools/mock/run_demo.py --drop-rate 0.3` |
+| Validator: 31 checks (22 candidate + 9 as-built Firebase) | PASS (offline) | 6 Dec 2026 | `py tools/validator/candidate_validator.py --self-test` |
+| Mock + Firebase shape: 16 automated tests | PASS (offline) | 6 Dec 2026 | `py -m unittest discover -s tools/mock` |
+| Live Firebase `smart_cane/` shape matches contract v0.3 §6A (read-only GET; shape only, not a hardware test) | PASS (shape) | 6 Dec 2026 | `py tools/compat/probe_firebase_shape.py`; evidence `F02_as-built-survey_2026-12-06.md` |
 
 ## Known issues
 
 | # | Issue | Owner | Status |
 |---|---|---|---|
-| 1 | BOM Gateway link is ESP32-CAM, proposal says ESP32-S3; pin count may be too low | Chananphat | OPEN |
-| 2 | BOM audio is MAX98357 amp, proposal says DFPlayer Mini | Chananphat | OPEN |
+| 1 | BOM Gateway link is ESP32-CAM, proposal says ESP32-S3; pin count may be too low | Chananphat | CLOSED 6 Dec: Gateway code targets ESP32-CAM AI-Thinker (D-01) |
+| 2 | BOM audio is MAX98357 amp, proposal says DFPlayer Mini | Chananphat | OPEN; no audio code in `gateway/Cam_codeesp.ino` |
+| 6 | Code that writes Firebase and Sensor Node code are not in the repo | Node + Gateway owners | OPEN, ask owners |
 | 3 | ESP-NOW + hotspot channel untested | Pongsinachai + Chananphat | OPEN |
 | 4 | Hardware has arrived (PM-01, 15 Nov). Exact Gateway board model and TP4056 protection still to confirm (PM-02 / T01, due 16 Nov) | Peem + PM | OPEN |
 | 5 | No owner has confirmed the contract yet (no objection only) | Thiti | OPEN |

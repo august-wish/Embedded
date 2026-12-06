@@ -2,7 +2,16 @@
 
 > Draft notes for the final report. Facts below come from the submitted proposal and the interface contract v0.2 (provisional baseline). Replace "proposed" wording with measured facts once tests pass. Items marked **[CONFIRM]** depend on an open decision in `docs/DECISIONS.md`.
 
-## 3.1 Overview
+## 3.0 As built (6 Dec 2026)
+
+> The real build differs from the proposal. Team code is the source of truth; the proposal text below stays for comparison. Details: contract v0.3 sections 0 and 6A, evidence F-02.
+
+- **Gateway** is an **ESP32-CAM** (`gateway/Cam_codeesp.ino`): Edge Impulse object detection (score > 0.5) moves the SG90 servo; SOS button, MAX30102 heart rate and GPS send alerts **directly to a Discord webhook**.
+- **Cloud** is **Firebase Realtime Database**, path `smart_cane/` (`latest`, `sensors`, `gps`, `sos`), latest value only. Fields: `node_id`, `seq`, `distance_cm`, `tilt_deg`, `bpm`/`pulse_ok`, `light_pct`/`is_dark`, `obstacle`, `fall_alert`.
+- **Dashboard** reads Firebase through a server proxy (Vercel); a Cloudflare Worker + D1 API also exists.
+- **Not in repo yet:** Sensor Node code, the firmware that writes Firebase, any ESP-NOW code. **[ASK OWNER]**
+
+## 3.1 Overview (proposal)
 
 The smart cane has a distributed design. A **Sensor Node** at the cane tip measures obstacle distance and motion. A **Gateway** at the handle receives the node's data, reads its own sensors, makes local decisions, and uploads to the **Cloud**. A **Dashboard** shows caregivers the stored data. Important events go to a caregiver notification (Discord).
 

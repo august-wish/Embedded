@@ -1,6 +1,6 @@
 # AGENTS.md — instructions for any AI coding agent in this repo
 
-Project: **Smart Cane** (group TMR Praao), CEDT Embedded Systems Final Project 2026. A Sensor Node (ESP32) sends distance/motion by ESP-NOW to a Gateway (ESP32-S3), which warns locally, uploads to a Cloud, and feeds a caregiver Dashboard.
+Project: **Smart Cane** (group TMR Praao), CEDT Embedded Systems Final Project 2026. **As built (6 Dec 2026):** Gateway is an ESP32-CAM (camera AI, servo, SOS, heart rate, GPS, direct Discord alerts); live data sits in Firebase RTDB `smart_cane/` and the caregiver Dashboard reads it. Sensor Node code and Node-to-Gateway link are not in the repo yet. See contract v0.3 section 0.
 
 ## First, do this
 1. **Ask your human which team member they are** (Part 2). Work only in that member's lane.
@@ -22,7 +22,7 @@ Chat decisions are **not** visible to you. If the repo and your human disagree, 
 Do **not** edit another member's folder. If you think it needs a change, tell your human to ask that owner.
 
 ## Rules
-1. **Interface contract** (`docs/interface/INTERFACE_CONTRACT.md`, v0.2) is the **provisional baseline**: not final, but do not change a field, unit, byte layout or ID on your own. Write a change request (template in `docs/DECISIONS.md`) and let the integrator update contract, validator and mocks together.
+1. **Interface contract** (`docs/interface/INTERFACE_CONTRACT.md`, v0.3) follows the real build; the integrator updates it when working code changes. If you change a field, unit or ID in your code, tell the integrator or write a change request (template in `docs/DECISIONS.md`) so the contract, validator and mocks are updated together.
 2. **No secrets in Git, ever:** Wi-Fi passwords, hotspot name, API keys, tokens, Discord webhook URL. Use `secrets.h` (ignored) and commit only `docs/templates/secrets.example.h`-style files. If a secret was committed, tell your human to **change it**; deleting the file is not enough.
 3. **Never claim PASS, VERIFIED or "works" without evidence** (a log, screenshot or video file in `docs/integration/evidence/`). Mock or offline results are labelled as such and are **not** hardware results.
 4. **Invalid is not zero.** A sensor timeout or missing GPS fix must be marked invalid/null, never `0`.
@@ -39,7 +39,7 @@ Do **not** edit another member's folder. If you think it needs a change, tell yo
 
 ## Useful commands (Python 3.9+, no installs)
 ```text
-py tools/validator/candidate_validator.py --self-test     # 22 format checks (python3 on Mac/Linux)
+py tools/validator/candidate_validator.py --self-test     # 31 format checks (python3 on Mac/Linux)
 py -m unittest discover -s tools/mock -v                  # mock chain tests
 py -m unittest discover -s tools/serial -v                # serial capture tests
 py tools/mock/run_demo.py                                 # fake Node -> Gateway -> Cloud demo

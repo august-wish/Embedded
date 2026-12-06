@@ -1,0 +1,38 @@
+# F-02: As-built survey vs contract v0.2.1 (6 Dec 2026)
+
+**By:** Thiti (integrator). **Type:** read-only review of repo code + read-only GET of live Firebase. **Not** a hardware test.
+
+## What was checked
+
+1. Repo `main` at commit `8e69fcc` (after `git pull`, 6 Dec 2026). Folders: `gateway/`, `node/`, `dashboard/hosted-site/`.
+2. Live Firebase RTDB path `smart_cane/` (the URL already used by `dashboard/hosted-site/api/proxy.js`), HTTP GET only:
+
+```text
+py tools/compat/probe_firebase_shape.py
+PASS smart_cane/latest  fields=['bpm', 'distance_cm', 'fall_alert', 'is_dark', 'light_pct', 'node_id', 'obstacle', 'pulse_ok', 'seq', 'tilt_deg']
+PASS smart_cane/sensors  fields=['bpm', 'distance_cm', 'fall_alert', 'is_dark', 'light_pct', 'node_id', 'obstacle', 'pulse_ok', 'seq', 'tilt_deg']
+PASS smart_cane/gps  fields=['lat', 'lng', 'maps_url', 'simulated', 'valid']
+PASS smart_cane/sos  fields=['active', 'alert', 'lat', 'lng', 'maps_url', 'simulated', 'updated_ms']
+```
+
+Coordinates are deliberately not copied here.
+
+## Findings
+
+| # | Contract v0.2.1 said | Real build | Doc action |
+|---|---|---|---|
+| 1 | Gateway ESP32-S3 | `gateway/Cam_codeesp.ino` is for ESP32-CAM AI-Thinker | D-01 CHANGED |
+| 2 | Node → Gateway ESP-NOW, 34-byte frame + ACK | No ESP-NOW code anywhere; `node/` empty | Marked UNKNOWN |
+| 3 | IF-03 JSON with `record_id`, `gateway_id`, boot/seq, time fields | Firebase flat record: `node_id` (int), `seq`, `distance_cm` (number or `"invalid"`), `tilt_deg`, `bpm`+`pulse_ok`, `light_pct`, `is_dark`, `obstacle`, `fall_alert`; no time or schema fields | Contract §6A added; validator `firebase.*` |
+| 4 | Discord path TBD, `event_id` dedup | Gateway posts webhook directly; cooldowns 3 s (SOS), 5 s (obstacle), 15 s (heart rate); no `event_id` | IF-05 / D-05 CHANGED |
+| 5 | AI result → local action (TBD) | Edge Impulse box score > 0.5 → servo 90° for 500 ms + Discord | Contract §0.1 |
+| 6 | Gateway reads LDR, plays audio | Not in gateway code; `light_pct`/`is_dark` exist in Firebase | UNKNOWN |
+| 7 | CR-02: Worker should accept contract shape | Boom's commit 6a7c0e6 + `BACKEND.md`: accepted | CR-02 DONE (probe not re-run) |
+| 8 | `bpm` invalid must not be 0 | Firebase writes `bpm: 0` when `pulse_ok` is false | Documented rule: read `bpm` only when `pulse_ok` is true |
+
+## Open questions for the team (integrator asks; owners decide)
+
+1. Which board/firmware writes Firebase `smart_cane/`? Can that code be pushed to the repo (without secrets)?
+2. Does the Node talk to the Gateway (ESP-NOW or other), or does the Node write Firebase itself?
+3. Where do `light_pct`/`is_dark` and `tilt_deg` come from, and what thresholds set `obstacle`, `is_dark`, `fall_alert`?
+4. Is the Cloudflare Worker + D1 still part of the final demo, or only Firebase?

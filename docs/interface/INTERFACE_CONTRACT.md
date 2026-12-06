@@ -2,8 +2,8 @@
 
 **Group:** TMR Praao  
 **Owner:** Thiti Wanganuttara — System Architect & Integration  
-**Version:** v0.2 — **PROPOSED / NOT APPROVED**  
-**Date:** 10 November 2026 (ICT)  
+**Version:** v0.3 — **AS BUILT** (sections 0, 6A) + v0.2 proposal text kept for reference  
+**Date:** 6 December 2026 (ICT); v0.2 text from 10 November 2026  
 **Reviewers:** Pongsinachai (Sensor Node), Chananphat (Gateway & Cloud), Udomchok (Dashboard), Thapanakorn (PM & Test Lead)
 
 > **Purpose:** Make the interfaces between independently developed parts explicit so the team can integrate the Smart Cane without changing one another's implementation. Examples are **logical message shapes**, not finalized wire protocols, firmware structures, database schemas, or API endpoints. Every `PROPOSED` field and `TBD` decision requires owner agreement.
@@ -20,7 +20,37 @@
 2. **Chananphat + Udomchok:** settle Node/Gateway raw Cloud schema and Dashboard readback fields (Sections 6–7, 10).
 3. **Chananphat + Udomchok, PM consulted:** settle SOS/Discord semantics; confirm one physical Node reading can be traced end to end (Sections 8, 11).
 
-## 1. Source of truth and scope
+## 0. As-built status (6 Dec 2026) — read this first
+
+**Rule from v0.3:** the team's working code and live data are the source of truth. Where this file and the real build disagree, the real build wins and this file is updated. Sections 1–12 below are the **original v0.2 proposal**, kept so the report can show what changed. Nothing below asks any owner to change their code.
+
+**Evidence used** (see `docs/integration/evidence/F02_as-built-survey_2026-12-06.md`): repo `main` at commit `8e69fcc`, and a read-only GET of the team Firebase RTDB `smart_cane/` on 6 Dec 2026.
+
+| Interface | Proposal (v0.2) | As built (observed) | Status |
+|---|---|---|---|
+| Gateway board | ESP32-S3 | **ESP32-CAM (AI-Thinker)**, `gateway/Cam_codeesp.ino` | CHANGED |
+| IF-01 / IF-01A Node → Gateway | ESP-NOW, 34-byte frame + 21-byte ACK | **No ESP-NOW code in repo**; `node/` is empty | UNKNOWN — ask Node/Gateway owners |
+| IF-02 / IF-06 AI → local action | Gateway AI drives servo/audio | Edge Impulse object detection on camera; any box with score **> 0.5** moves SG90 servo to 90° for 500 ms, then back to 0° | CHANGED (as built) |
+| IF-03 Gateway → Cloud | JSON `cloud.telemetry` with IDs and time fields | **Firebase RTDB** flat records at `smart_cane/` (section 6A). Writer firmware **not in repo** | CHANGED; writer UNKNOWN |
+| IF-03 (alt.) Cloudflare Worker + D1 | — | Exists in `dashboard/hosted-site/worker/`; accepts the v0.2 IF-03 shape. No firmware in repo posts to it | AVAILABLE, not fed by hardware code in repo |
+| IF-04 Cloud → Dashboard | Read-model envelope | Dashboard reads Firebase `smart_cane/latest` via `dashboard/hosted-site/api/proxy.js`; Worker API for D1 records | CHANGED (as built) |
+| IF-05 Gateway → Discord | Direct or relay TBD; `event_id` | **Gateway calls Discord webhook directly**, plain-text message, no `event_id`; repeat limited only by cooldown timers | CHANGED (as built) |
+| LDR, audio module | Gateway parts | Not in gateway code. Firebase has `light_pct` / `is_dark`; producing board unknown | UNKNOWN |
+
+### 0.1 Gateway behaviour as built (`gateway/Cam_codeesp.ino`)
+
+| Item | As built |
+|---|---|
+| Camera AI | Edge Impulse model, bounding-box object detection, threshold score > 0.5 |
+| Local action | SG90 servo on GPIO 2: 90° for 500 ms, then 0° |
+| SOS | Button on GPIO 13 (active LOW, pull-up); 3 s cooldown; Discord message with BPM (if finger detected) and Google Maps link (only if GPS fix valid) |
+| Heart rate | MAX30102 on second I²C bus (GPIO 14 SDA, 15 SCL); 4-beat average; alert to Discord when average > 120 or < 50 BPM; 15 s cooldown |
+| GPS | NMEA on `Serial` at 9600 baud (TinyGPSPlus); link only when `gps.location.isValid()` |
+| Obstacle alert | Discord message with label and score; 5 s cooldown |
+| Discord | HTTPS POST `{"content": "..."}` straight from the Gateway; no retry, no `event_id`, no delivery state |
+| Not present | ESP-NOW, Cloud/Firebase upload, LDR, audio playback, boot/sequence IDs |
+
+## 1. Source of truth and scope (v0.2 proposal)
 
 The **submitted `Embedded System Proposal.pdf` and its original data-flow diagram** are the functional baseline. This file **does not redesign the architecture**:
 
@@ -70,6 +100,8 @@ No specific library, cloud vendor, database, packet encoding, API route, or rate
 **Time and identity rule:** Every telemetry, ACK, event, and persisted record must carry an unambiguous source/subject ID **and an explicit time reference**. For ESP-NOW, a monotonic uptime value plus `boot_id` is a time reference, **not UTC**. For Cloud, preserve the original sample/receipt references and attach `cloud_ingested_at_utc` on persistence. Do not turn a missing UTC time or GPS fix into a fabricated timestamp/location. The exact synchronization method and reboot/wrap behavior still need owner agreement.
 
 ## 4. IF-01: Sensor Node → Gateway telemetry
+
+> **v0.3 note:** no ESP-NOW code exists in the repo (6 Dec 2026). Sections 4.1–4.4 are the unconfirmed v0.2 proposal. Whether the real build uses ESP-NOW is **UNKNOWN**; ask the Node and Gateway owners before relying on it.
 
 ### 4.1 Logical message — `node.telemetry` (**PROPOSED**)
 
@@ -292,6 +324,46 @@ When a reading is unavailable, send a validity state and a `null`/explicit unava
 - Cloud provider, HTTPS/MQTT, authentication, database schema and API endpoints remain **Gateway/Cloud owner decisions**, coordinated with Dashboard.
 - Never commit credentials, tokens or Discord webhook URLs to the repository.
 
+### 6A. As built: Firebase RTDB records (v0.3)
+
+Observed at `smart_cane/` on 6 Dec 2026. Paths are written in place (latest value only, no history). Which firmware writes them is **not in the repo** (ask owners). Checked by `validate_firebase_*` in `tools/validator/candidate_validator.py` and live by `tools/compat/probe_firebase_shape.py`.
+
+**`smart_cane/latest`** (same shape is also written to `smart_cane/sensors`):
+
+```json
+{
+  "node_id": 1,
+  "seq": 2336,
+  "distance_cm": 59.3,
+  "tilt_deg": 1.8,
+  "bpm": 0,
+  "pulse_ok": false,
+  "light_pct": 6,
+  "is_dark": true,
+  "obstacle": true,
+  "fall_alert": false
+}
+```
+
+| Field | Type | Meaning / rule as observed |
+|---|---|---|
+| `node_id` | integer | Node number (`1`), not the string `NODE_01` |
+| `seq` | integer ≥ 0 | Sequence counter; the dashboard shows it |
+| `distance_cm` | number, or string `"invalid"` | HC-SR04 distance in cm; `"invalid"` when no reading |
+| `tilt_deg` | number | Tilt angle in degrees (replaces raw `accel_g`/`gyro_dps`) |
+| `bpm` | number | Heart rate; **read only when `pulse_ok` is true** (it is `0` otherwise) |
+| `pulse_ok` | boolean | Finger detected / BPM usable |
+| `light_pct` | number 0–100 | Light level in percent |
+| `is_dark` | boolean | Darkness flag (threshold set in firmware, unknown) |
+| `obstacle` | boolean | Obstacle flag (rule set in firmware, unknown) |
+| `fall_alert` | boolean | Fall flag; dashboard shows it as a warning, not a confirmed fall |
+
+**`smart_cane/gps`:** `lat`, `lng` (decimal degrees), `maps_url`, `valid` (boolean), `simulated` (boolean). Use coordinates only when `valid` is true.
+
+**`smart_cane/sos`:** `active`, `alert`, `simulated` (booleans), `lat`, `lng`, `maps_url`, `updated_ms` (integer, device uptime in ms; not UTC).
+
+**Known gaps (recorded, not demanded):** no `schema_version`, no `gateway_id`/`boot_id`, no sample or receipt timestamp (the dashboard labels freshness `unknown_clock`), no history (each write overwrites). These limit evidence for "same reading traced end to end" and multi-node; raise with owners only if the course needs it.
+
 ## 7. IF-04: Cloud → Dashboard read contract
 
 Minimum concepts to agree with Cloud and Dashboard owners:
@@ -419,6 +491,7 @@ An interface becomes **AGREED** only after the named owners approve the same fie
 
 | Version | Date | Change | Review |
 |---|---|---|---|
+| v0.3 | 6 Dec 2026 | As-built update: section 0 (status per interface, Gateway behaviour from `gateway/Cam_codeesp.ino`) and 6A (Firebase RTDB records). Real build is source of truth; v0.2 text kept for reference. Validator adds `firebase.latest/gps/sos` checks | Thiti, from repo + live feed evidence (F-02) |
 | v0.1 | 10 Nov 2026 | First **proposed** logical message contract, transport boundaries and review questions | Not approved |
 | v0.2.1 | 16 Nov 2026 | CR-01: IF-04 read-model envelope now requires `source_seq` (requested by dashboard owner; no existing field renamed). Validator, mock and tests updated together | Cloud owner to confirm |
 | v0.2 | 10 Nov 2026 | Self-audit fixes: bounded ESP-NOW wire candidates, radio channel check, Gateway raw sensor payload, timestamp/source rules, AI traceability, alert delivery caveat, approval record | **Pending team review** |

@@ -5,7 +5,9 @@
 **Document version:** v0.1 (10 November 2026, ICT)  
 **Source contract:** `INTERFACE_CONTRACT_team_review_v3.docx` / logical Contract v0.2  
 **Decision status:** **PROPOSED / NOT APPROVED**  
-**Verification status:** **22/22 offline candidate checks PASS; 0 physical integration tests executed**
+**Verification status:** **31/31 offline checks PASS (22 binary/JSON candidate + 9 as-built Firebase, 6 Dec 2026); 0 physical integration tests executed**
+
+> **v0.3 note (6 Dec 2026):** no ESP-NOW code is in the repo, so the binary frames in sections 3–4 are unverified against real firmware. The real Cloud records are Firebase RTDB (contract section 6A); their vectors are in section 2A.
 
 ## 1. วัตถุประสงค์และขอบเขต
 
@@ -28,6 +30,22 @@
 | **IF-06** | AI inference → Gateway decision | Real model output → `decision_id`/classification/confidence → local warning/actuator, model evidence, latency | H06/H10 | **Chananphat**, PM consulted | NOT TESTED (PHYSICAL) |
 
 **Traceability:** M3 = IF-01; E4 = IF-01A + IF-03 replay; M4/E7 = IF-06 → IF-02; M5 = IF-03/04; M6 = IF-05; M7 = IF-02 safe-stop; II Scalability = source identity throughout IF-01/03/04. การประเมินคะแนนและ Formal Test Plan ยังคงเป็นหน้าที่ PM/Test Lead
+
+## 2A. As-built Firebase vectors (contract v0.3, section 6A)
+
+| ID | Record | Input change from sample | Expected |
+| --- | --- | --- | --- |
+| F01 | `smart_cane/latest` | sample `tools/compat/firebase_latest_sample.json` (`pulse_ok` false, `bpm` 0) | PASS |
+| F02 | latest | `distance_cm = "invalid"` | PASS (invalid is a string, not 0) |
+| F03 | latest | `pulse_ok = true`, `bpm = 72` | PASS |
+| F04 | latest | `pulse_ok = true`, `bpm = 0` | REJECT |
+| F05 | latest | `node_id = "NODE_01"` (string) | REJECT |
+| F06 | latest | `seq` missing | REJECT |
+| F07 | `smart_cane/gps` | `valid` true with `lat`/`lng` | PASS |
+| F08 | gps | `valid` true, `lat` missing | REJECT |
+| F09 | `smart_cane/sos` | booleans + `updated_ms` | PASS |
+
+Run offline: `py tools/validator/candidate_validator.py --validate-json tools/compat/firebase_latest_sample.json --kind firebase.latest`. Run against the live feed (read-only GET): `py tools/compat/probe_firebase_shape.py`.
 
 ## 3. Golden Telemetry Frame IF-01
 
