@@ -34,7 +34,7 @@ Minimum fields that must survive every stage:
 ### Chananphat — Gateway and Cloud (`gateway/`)
 - Goal: receive the Node packet, print it on Serial, upload one record to the cloud.
 - Please settle with Udomchok: which cloud, and how the dashboard reads it (open decision D-04).
-- Board and audio part: BOM link says ESP32-CAM, proposal says ESP32-S3; BOM audio is MAX98357, proposal says DFPlayer. Please confirm what you have (D-01).
+- Board: Gateway is ESP32-CAM (as built, D-01). Audio part (MAX98357 vs DFPlayer) still unconfirmed.
 - Upload JSON format: contract section 6 (`cloud.telemetry`). Test it against the mock cloud: `py tools/mock/mock_cloud.py --host 0.0.0.0` then POST to `/api/telemetry`. Bad JSON returns `400` with the reason.
 - ESP-NOW and Wi-Fi must use the same channel. Try your real phone hotspot early.
 - Send as evidence: Serial log of the Gateway receiving a packet, and a screenshot of the cloud row.

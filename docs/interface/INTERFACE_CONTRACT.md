@@ -2,8 +2,8 @@
 
 **Group:** TMR Praao  
 **Owner:** Thiti Wanganuttara — System Architect & Integration  
-**Version:** v0.3 — **AS BUILT** (sections 0, 6A) + v0.2 proposal text kept for reference  
-**Date:** 6 December 2026 (ICT); v0.2 text from 10 November 2026  
+**Version:** v0.3.1 — **AS BUILT** (sections 0, 6A) + v0.2 proposal text kept for reference  
+**Date:** 7 December 2026 (ICT); v0.2 text from 10 November 2026  
 **Reviewers:** Pongsinachai (Sensor Node), Chananphat (Gateway & Cloud), Udomchok (Dashboard), Thapanakorn (PM & Test Lead)
 
 > **Purpose:** Make the interfaces between independently developed parts explicit so the team can integrate the Smart Cane without changing one another's implementation. Examples are **logical message shapes**, not finalized wire protocols, firmware structures, database schemas, or API endpoints. Every `PROPOSED` field and `TBD` decision requires owner agreement.
@@ -24,20 +24,31 @@
 
 **Rule from v0.3:** the team's working code and live data are the source of truth. Where this file and the real build disagree, the real build wins and this file is updated. Sections 1–12 below are the **original v0.2 proposal**, kept so the report can show what changed. Nothing below asks any owner to change their code.
 
-**Evidence used** (see `docs/integration/evidence/F02_as-built-survey_2026-12-06.md`): repo `main` at commit `8e69fcc`, and a read-only GET of the team Firebase RTDB `smart_cane/` on 6 Dec 2026.
+**Evidence used** (see `docs/integration/evidence/F02_as-built-survey_2026-12-06.md`): repo `main` at commit `8e69fcc`, a read-only GET of the team Firebase RTDB `smart_cane/` on 6 Dec 2026, and **team answers on 7 Dec 2026** (relayed by Thiti). The current firmware is not in the repo yet; `gateway/Cam_codeesp.ino` in the repo is an **older version**.
+
+**Hardware split as built (team answer 7 Dec):**
+
+| Board | Parts | Job |
+|---|---|---|
+| Sensor Node (ESP32) | HC-SR04, tilt sensor, light sensor, MAX30102 | Sends readings to the Gateway by ESP-NOW |
+| Gateway (ESP32-CAM) | Camera (Edge Impulse AI), SG90 servo, GPS, SOS button | Writes Firebase RTDB; sends Discord alerts |
+| Cloud | Firebase RTDB only | Dashboard reads it |
 
 | Interface | Proposal (v0.2) | As built (observed) | Status |
 |---|---|---|---|
 | Gateway board | ESP32-S3 | **ESP32-CAM (AI-Thinker)**, `gateway/Cam_codeesp.ino` | CHANGED |
-| IF-01 / IF-01A Node → Gateway | ESP-NOW, 34-byte frame + 21-byte ACK | **No ESP-NOW code in repo**; `node/` is empty | UNKNOWN — ask Node/Gateway owners |
+| IF-01 / IF-01A Node → Gateway | ESP-NOW, 34-byte frame + 21-byte ACK | **ESP-NOW confirmed** (team answer 7 Dec). Packet format and ACK unknown until code is pushed | ESP-NOW AGREED; format WAITING FOR CODE |
 | IF-02 / IF-06 AI → local action | Gateway AI drives servo/audio | Edge Impulse object detection on camera; any box with score **> 0.5** moves SG90 servo to 90° for 500 ms, then back to 0° | CHANGED (as built) |
-| IF-03 Gateway → Cloud | JSON `cloud.telemetry` with IDs and time fields | **Firebase RTDB** flat records at `smart_cane/` (section 6A). Writer firmware **not in repo** | CHANGED; writer UNKNOWN |
-| IF-03 (alt.) Cloudflare Worker + D1 | — | Exists in `dashboard/hosted-site/worker/`; accepts the v0.2 IF-03 shape. No firmware in repo posts to it | AVAILABLE, not fed by hardware code in repo |
-| IF-04 Cloud → Dashboard | Read-model envelope | Dashboard reads Firebase `smart_cane/latest` via `dashboard/hosted-site/api/proxy.js`; Worker API for D1 records | CHANGED (as built) |
+| IF-03 Gateway → Cloud | JSON `cloud.telemetry` with IDs and time fields | **Gateway (ESP32-CAM) writes Firebase RTDB** flat records at `smart_cane/` (section 6A); team answer 7 Dec. Code not in repo yet | CHANGED (as built) |
+| IF-03 (alt.) Cloudflare Worker + D1 | — | Code still in `dashboard/hosted-site/worker/`, but **the system uses Firebase only** (team answer 7 Dec) | NOT USED |
+| IF-04 Cloud → Dashboard | Read-model envelope | Dashboard reads Firebase `smart_cane/latest` via `dashboard/hosted-site/api/proxy.js` | CHANGED (as built) |
 | IF-05 Gateway → Discord | Direct or relay TBD; `event_id` | **Gateway calls Discord webhook directly**, plain-text message, no `event_id`; repeat limited only by cooldown timers | CHANGED (as built) |
-| LDR, audio module | Gateway parts | Not in gateway code. Firebase has `light_pct` / `is_dark`; producing board unknown | UNKNOWN |
+| Light, tilt, MAX30102 | LDR + MAX30102 on Gateway; MPU6050 on Node | **All on the Node** (team answer 7 Dec) | CHANGED (as built) |
+| Audio module | Gateway part | Not mentioned in code or answers | UNKNOWN |
 
-### 0.1 Gateway behaviour as built (`gateway/Cam_codeesp.ino`)
+### 0.1 Gateway behaviour in the older repo sketch (`gateway/Cam_codeesp.ino`)
+
+> This is the **older** sketch in the repo. Team answer 7 Dec: MAX30102 moved to the Node, and the current Gateway also receives ESP-NOW and writes Firebase. Update this table when the current code is pushed.
 
 | Item | As built |
 |---|---|
@@ -101,7 +112,7 @@ No specific library, cloud vendor, database, packet encoding, API route, or rate
 
 ## 4. IF-01: Sensor Node → Gateway telemetry
 
-> **v0.3 note:** no ESP-NOW code exists in the repo (6 Dec 2026). Sections 4.1–4.4 are the unconfirmed v0.2 proposal. Whether the real build uses ESP-NOW is **UNKNOWN**; ask the Node and Gateway owners before relying on it.
+> **v0.3.1 note:** team confirmed Node → Gateway uses **ESP-NOW** (7 Dec 2026). The real packet layout is not known until the code is pushed; sections 4.1–4.4 are the unconfirmed v0.2 proposal. The real Node also carries a light sensor and MAX30102, which the 34-byte candidate does not include.
 
 ### 4.1 Logical message — `node.telemetry` (**PROPOSED**)
 
@@ -326,7 +337,7 @@ When a reading is unavailable, send a validity state and a `null`/explicit unava
 
 ### 6A. As built: Firebase RTDB records (v0.3)
 
-Observed at `smart_cane/` on 6 Dec 2026. Paths are written in place (latest value only, no history). Which firmware writes them is **not in the repo** (ask owners). Checked by `validate_firebase_*` in `tools/validator/candidate_validator.py` and live by `tools/compat/probe_firebase_shape.py`.
+Observed at `smart_cane/` on 6 Dec 2026. Paths are written in place (latest value only, no history). **Written by the Gateway (ESP32-CAM)**; `latest`/`sensors` carry Node readings, `gps`/`sos` carry Gateway readings (team answer 7 Dec). Firmware not in the repo yet. Checked by `validate_firebase_*` in `tools/validator/candidate_validator.py` and live by `tools/compat/probe_firebase_shape.py`.
 
 **`smart_cane/latest`** (same shape is also written to `smart_cane/sensors`):
 
@@ -350,13 +361,13 @@ Observed at `smart_cane/` on 6 Dec 2026. Paths are written in place (latest valu
 | `node_id` | integer | Node number (`1`), not the string `NODE_01` |
 | `seq` | integer ≥ 0 | Sequence counter; the dashboard shows it |
 | `distance_cm` | number, or string `"invalid"` | HC-SR04 distance in cm; `"invalid"` when no reading |
-| `tilt_deg` | number | Tilt angle in degrees (replaces raw `accel_g`/`gyro_dps`) |
-| `bpm` | number | Heart rate; **read only when `pulse_ok` is true** (it is `0` otherwise) |
+| `tilt_deg` | number | Node tilt sensor angle in degrees (replaces raw `accel_g`/`gyro_dps`) |
+| `bpm` | number | Node MAX30102 heart rate; **read only when `pulse_ok` is true** (it is `0` otherwise) |
 | `pulse_ok` | boolean | Finger detected / BPM usable |
-| `light_pct` | number 0–100 | Light level in percent |
-| `is_dark` | boolean | Darkness flag (threshold set in firmware, unknown) |
-| `obstacle` | boolean | Obstacle flag (rule set in firmware, unknown) |
-| `fall_alert` | boolean | Fall flag; dashboard shows it as a warning, not a confirmed fall |
+| `light_pct` | number 0–100 | Node light sensor, percent |
+| `is_dark` | boolean | `true` when light is low; threshold in team sheet, **value not yet in repo** |
+| `obstacle` | boolean | `true` when ultrasonic distance is low; threshold **not yet in repo** |
+| `fall_alert` | boolean | `true` when tilt angle looks like a fall; angle **not yet in repo**. Dashboard shows a warning, not a confirmed fall |
 
 **`smart_cane/gps`:** `lat`, `lng` (decimal degrees), `maps_url`, `valid` (boolean), `simulated` (boolean). Use coordinates only when `valid` is true.
 
@@ -491,6 +502,7 @@ An interface becomes **AGREED** only after the named owners approve the same fie
 
 | Version | Date | Change | Review |
 |---|---|---|---|
+| v0.3.1 | 7 Dec 2026 | Team answers: Gateway ESP32-CAM writes Firebase; Node → Gateway is ESP-NOW (format TBD from code); light, tilt and MAX30102 are on the Node; Firebase only, Worker not used; repo Gateway sketch is older. Thresholds still waiting | Thiti, from team answers |
 | v0.3 | 6 Dec 2026 | As-built update: section 0 (status per interface, Gateway behaviour from `gateway/Cam_codeesp.ino`) and 6A (Firebase RTDB records). Real build is source of truth; v0.2 text kept for reference. Validator adds `firebase.latest/gps/sos` checks | Thiti, from repo + live feed evidence (F-02) |
 | v0.1 | 10 Nov 2026 | First **proposed** logical message contract, transport boundaries and review questions | Not approved |
 | v0.2.1 | 16 Nov 2026 | CR-01: IF-04 read-model envelope now requires `source_seq` (requested by dashboard owner; no existing field renamed). Validator, mock and tests updated together | Cloud owner to confirm |

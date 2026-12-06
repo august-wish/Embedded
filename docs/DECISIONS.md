@@ -13,20 +13,21 @@ Status values: `OPEN` (not decided) · `NO OBJECTION` (baseline in use, not conf
 | ID | Priority | Decision | Owners | Baseline in use | Status | Date / by |
 |---|---|---|---|---|---|---|
 | D-01 | P0 | Exact Gateway board (ESP32-S3 vs ESP32-CAM), PSRAM, free GPIO. Audio part: DFPlayer (proposal) vs MAX98357 (BOM) | Chananphat + hardware buyer | As built: ESP32-CAM AI-Thinker. Audio: none in Gateway code | CHANGED (board, as built); audio OPEN | 6 Dec, from repo |
-| D-02 | P0 | Packet format: 34-byte telemetry + 21-byte ACK, little-endian, magic `0x5343` (bytes `43 53`). Or a simpler text/JSON packet for the checkpoint | Pongsinachai + Chananphat | 34 B / 21 B binary. 6 Dec: no ESP-NOW code in repo | UNKNOWN, ask owners | 6 Dec, Thiti |
+| D-02 | P0 | Packet format: 34-byte telemetry + 21-byte ACK, little-endian, magic `0x5343` (bytes `43 53`). Or a simpler text/JSON packet for the checkpoint | Pongsinachai + Chananphat | 7 Dec: ESP-NOW confirmed by team; packet layout unknown until code is pushed | ESP-NOW AGREED; format WAITING FOR CODE | 7 Dec, team answer |
 | D-03 | P0 | Sample rate, ACK timeout, retries, backoff, stale limit, buffer size | Pongsinachai + Chananphat | Mock defaults: ACK 0.3 s, 3 retries, stale 10 s, offline 60 s, buffer 1000. Boom's Worker uses fresh 30 s, stale 90 s | OPEN | |
-| D-04 | P0 | Cloud platform, protocol, auth, schema, read API for the Dashboard | Chananphat + Udomchok | Candidates: Boom's Cloudflare Worker + D1 in `dashboard/hosted-site/` (POST needs `device_id` + Bearer token, answers 202; not in contract yet) or Firebase (PM sheet). Mock API in `tools/mock/` is not real | CHANGED (as built): Firebase RTDB `smart_cane/` is the live feed (contract §6A); Worker + D1 also exists. Firebase writer not in repo | 6 Dec, from repo + live feed |
+| D-04 | P0 | Cloud platform, protocol, auth, schema, read API for the Dashboard | Chananphat + Udomchok | Candidates: Boom's Cloudflare Worker + D1 in `dashboard/hosted-site/` (POST needs `device_id` + Bearer token, answers 202; not in contract yet) or Firebase (PM sheet). Mock API in `tools/mock/` is not real | CHANGED (as built): Firebase RTDB `smart_cane/` only, written by Gateway ESP32-CAM (contract §6A). Worker + D1 not used | 7 Dec, team answer + live feed |
 | D-05 | High | Discord alert: Gateway calls webhook directly or via relay; where the secret is stored | Chananphat + Udomchok | As built: Gateway posts to the webhook directly, cooldown only, no `event_id` | CHANGED (as built) | 6 Dec, from `gateway/Cam_codeesp.ino` |
 | D-06 | High | UTC time source, GPS valid/stale rule, event de-duplication | Chananphat + Udomchok | `gateway_received_at_utc = null` when no clock; cloud adds `cloud_ingested_at_utc` | NO OBJECTION | 14 Nov, Thiti |
 | D-07 | High | What "AI decision" and "suspected fall" mean (a cane sensor can't prove a person fell) | Chananphat + PM | Use wording "suspected fall / cane drop" | OPEN | |
 | D-08 | Medium | Multi-node target: software only (1 pt) / 1 real + 2 simulated (2 pts) / 2 real (3 pts) | PM + team | Suggest 2-point option | OPEN | |
-| D-09 | P0 | ESP-NOW and hotspot Wi-Fi channel policy, reconnect behaviour | Pongsinachai + Chananphat | None. 6 Dec: no ESP-NOW code in repo | OPEN / UNKNOWN | |
-| D-10 | High | MAX30102, GPS, LDR raw fields, units, sample rate, storage policy | Chananphat + Udomchok | Contract section 6 examples | OPEN | |
+| D-09 | P0 | ESP-NOW and hotspot Wi-Fi channel policy, reconnect behaviour | Pongsinachai + Chananphat | ESP-NOW confirmed 7 Dec; channel policy unknown until code is pushed | OPEN | |
+| D-10 | High | MAX30102, GPS, LDR raw fields, units, sample rate, storage policy | Chananphat + Udomchok | As built: light, tilt, MAX30102 on Node; GPS on Gateway; fields per contract §6A. Thresholds for `obstacle`/`is_dark`/`fall_alert` in team sheet, not yet in repo | CHANGED (location); thresholds WAITING | 7 Dec, team answer |
 
 ## Decisions made
 
 | Date | ID | Decision | Made by | Notes |
 |---|---|---|---|---|
+| 7 Dec 2026 | D-02, D-04, D-10 | Team answers: ESP-NOW Node → Gateway; Gateway ESP32-CAM writes Firebase; Firebase only; light/tilt/MAX30102 on Node | Team (relayed by Thiti) | Contract v0.3.1. Code to be pushed when owner has Windows PC |
 | 6 Dec 2026 | – | Real build is the source of truth; docs follow working code (contract v0.3) | Thiti (architect), on team direction | Unknowns marked UNKNOWN, not guessed |
 | 14 Nov 2026 | D-02a | Contract text now states magic `0x5343` is sent as bytes `43 53` (ASCII "CS"), not "SC". **Wording only, wire value unchanged.** | Thiti (architect) | Owners still to confirm value vs byte order |
 | 14 Nov 2026 | – | Use contract v0.2 as provisional baseline; owners may request changes later | Thiti (architect) | See baseline rule above |

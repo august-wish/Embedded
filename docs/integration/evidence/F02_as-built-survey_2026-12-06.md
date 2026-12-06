@@ -36,3 +36,13 @@ Coordinates are deliberately not copied here.
 2. Does the Node talk to the Gateway (ESP-NOW or other), or does the Node write Firebase itself?
 3. Where do `light_pct`/`is_dark` and `tilt_deg` come from, and what thresholds set `obstacle`, `is_dark`, `fall_alert`?
 4. Is the Cloudflare Worker + D1 still part of the final demo, or only Firebase?
+
+## Team answers (7 Dec 2026, relayed by Thiti)
+
+1. The **ESP32-CAM is the Gateway** and writes Firebase Realtime Database. GPS and the SOS button are on it.
+2. Node → Gateway uses **ESP-NOW**.
+3. Light sensor and tilt sensor are on the **Node**; MAX30102 also **moved to the Node**. `is_dark` = true when light is low; `obstacle` = true when ultrasonic distance is low; `fall_alert` = true when tilt angle looks like a fall. Threshold values are in the team sheet (not in repo yet).
+4. The system uses **Firebase only** (Cloudflare Worker not used).
+5. Current code is on the owner's Windows PC; it will be pushed later. `gateway/Cam_codeesp.ino` in the repo is an older version.
+
+**Still open:** ESP-NOW packet layout, threshold values, audio module.

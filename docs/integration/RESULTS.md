@@ -2,7 +2,7 @@
 
 Owner: Thiti Wanganuttara. Updated: 6 Dec 2026.
 
-> **6 Dec 2026:** real build differs from the v0.2 plan (ESP32-CAM, Firebase RTDB, direct Discord, no ESP-NOW code in repo). See evidence F-02 and contract v0.3 section 0. The test list below is unchanged; IDs that assume ESP-NOW (G1, H01, H02) wait on owner answers.
+> **7 Dec 2026:** real build differs from the v0.2 plan: Gateway ESP32-CAM writes Firebase RTDB (only Cloud), Node → Gateway by ESP-NOW, light/tilt/MAX30102 on the Node, direct Discord. See evidence F-02 and contract v0.3.1 section 0. G1, H01, H02 wait for the current code (packet layout).
 
 **Rules**
 - Status is only `PASS`, `FAIL` or `NOT TESTED`.
@@ -74,7 +74,8 @@ When the two disagree, the PM's sheet is the plan and this file records the evid
 |---|---|---|---|
 | 1 | BOM Gateway link is ESP32-CAM, proposal says ESP32-S3; pin count may be too low | Chananphat | CLOSED 6 Dec: Gateway code targets ESP32-CAM AI-Thinker (D-01) |
 | 2 | BOM audio is MAX98357 amp, proposal says DFPlayer Mini | Chananphat | OPEN; no audio code in `gateway/Cam_codeesp.ino` |
-| 6 | Code that writes Firebase and Sensor Node code are not in the repo | Node + Gateway owners | OPEN, ask owners |
+| 6 | Current Node and Gateway code not in repo (repo `Cam_codeesp.ino` is older) | Node + Gateway owners | OPEN; owner will push from Windows PC |
+| 7 | Thresholds for `obstacle`, `is_dark`, `fall_alert` are in the team sheet, not in repo | Node owner | OPEN |
 | 3 | ESP-NOW + hotspot channel untested | Pongsinachai + Chananphat | OPEN |
 | 4 | Hardware has arrived (PM-01, 15 Nov). Exact Gateway board model and TP4056 protection still to confirm (PM-02 / T01, due 16 Nov) | Peem + PM | OPEN |
 | 5 | No owner has confirmed the contract yet (no objection only) | Thiti | OPEN |
