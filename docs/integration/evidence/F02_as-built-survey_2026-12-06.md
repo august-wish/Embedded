@@ -46,3 +46,15 @@ Coordinates are deliberately not copied here.
 5. Current code is on the owner's Windows PC; it will be pushed later. `gateway/Cam_codeesp.ino` in the repo is an older version.
 
 **Still open:** ESP-NOW packet layout, threshold values, audio module.
+
+## Gateway code check (7 Dec 2026)
+
+Pushed by the Gateway owner: `gateway/no_cameraandDB.ino` (commit `584f16a`). Read-only review; live probe re-run after it: all four `smart_cane/` paths PASS.
+
+- ESP-NOW receive of a raw C `struct_message` (10 fields, 28 bytes expected, not measured); length check only; no ACK, no dedup.
+- Firebase: HTTPS `PUT` of `latest` + `sensors` on every Node packet; `gps` every 5 s (`null` coordinates with no fix); `sos` true on press, false after 3 s.
+- Discord direct: SOS press, Node `fall_alert` (first rise, then every 15 s), boot message.
+- No camera AI and servo is commented out; those exist only in older `Cam_codeesp.ino`.
+- Flags `obstacle`/`is_dark`/`fall_alert`/`pulse_ok` are decided on the Node.
+
+**Still open:** Node code (thresholds, send rate, channel), camera AI + servo on the same board or another, measured `sizeof(struct_message)`.

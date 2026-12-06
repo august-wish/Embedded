@@ -1,6 +1,6 @@
 # AGENTS.md — instructions for any AI coding agent in this repo
 
-Project: **Smart Cane** (group TMR Praao), CEDT Embedded Systems Final Project 2026. **As built (7 Dec 2026):** Sensor Node (ESP32: distance, tilt, light, heart rate) sends by ESP-NOW to the Gateway (ESP32-CAM: camera AI, servo, GPS, SOS), which writes Firebase RTDB `smart_cane/` and sends Discord alerts. The caregiver Dashboard reads Firebase. See contract v0.3.1 section 0.
+Project: **Smart Cane** (group TMR Praao), CEDT Embedded Systems Final Project 2026. **As built (7 Dec 2026):** Sensor Node (ESP32: distance, tilt, light, heart rate) sends by ESP-NOW to the Gateway (ESP32-CAM: GPS, SOS; camera AI + servo in a separate older sketch), which writes Firebase RTDB `smart_cane/` and sends Discord alerts. The caregiver Dashboard reads Firebase. See contract v0.3.2 section 0.
 
 ## First, do this
 1. **Ask your human which team member they are** (Part 2). Work only in that member's lane.

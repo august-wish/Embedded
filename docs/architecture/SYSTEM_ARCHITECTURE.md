@@ -32,15 +32,16 @@ Source: repo `main` @ `8e69fcc`, read-only check of Firebase RTDB, team answers 
 ```mermaid
 flowchart TD
   N["Sensor Node ESP32<br/>HC-SR04 · tilt · light · MAX30102"]
-  G["Gateway ESP32-CAM<br/>Edge Impulse camera AI · GPS · SOS"]
+  G["Gateway ESP32-CAM<br/>no_cameraandDB.ino<br/>GPS · SOS"]
+  C["Camera AI (older Cam_codeesp.ino)<br/>merge unknown"]
   S["SG90 servo<br/>90° for 500 ms"]
   F["Firebase RTDB<br/>smart_cane/latest, gps, sos"]
   V["Dashboard (Vercel)<br/>api/proxy.js"]
   A["Discord webhook"]
 
-  N -->|"ESP-NOW (format TBD)"| G
+  N -->|"ESP-NOW raw struct, no ACK"| G
   G -->|"Wi-Fi write"| F
-  G -->|"AI score > 0.5"| S
+  C -. "AI score > 0.5" .-> S
   G -->|"HTTPS, direct"| A
   F --> V
 ```

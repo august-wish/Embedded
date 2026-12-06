@@ -2,7 +2,7 @@
 
 Owner: Thiti Wanganuttara. Updated: 6 Dec 2026.
 
-> **7 Dec 2026:** real build differs from the v0.2 plan: Gateway ESP32-CAM writes Firebase RTDB (only Cloud), Node → Gateway by ESP-NOW, light/tilt/MAX30102 on the Node, direct Discord. See evidence F-02 and contract v0.3.1 section 0. G1, H01, H02 wait for the current code (packet layout).
+> **7 Dec 2026:** real build differs from the v0.2 plan: Gateway ESP32-CAM writes Firebase RTDB (only Cloud), Node → Gateway by ESP-NOW, light/tilt/MAX30102 on the Node, direct Discord. See evidence F-02 and contract v0.3.2 section 0. Gateway code is in the repo (`no_cameraandDB.ino`): ESP-NOW raw struct, no ACK (H01's ACK part does not apply). G1/H02 still need a hardware run with logs.
 
 **Rules**
 - Status is only `PASS`, `FAIL` or `NOT TESTED`.
@@ -74,7 +74,8 @@ When the two disagree, the PM's sheet is the plan and this file records the evid
 |---|---|---|---|
 | 1 | BOM Gateway link is ESP32-CAM, proposal says ESP32-S3; pin count may be too low | Chananphat | CLOSED 6 Dec: Gateway code targets ESP32-CAM AI-Thinker (D-01) |
 | 2 | BOM audio is MAX98357 amp, proposal says DFPlayer Mini | Chananphat | OPEN; no audio code in `gateway/Cam_codeesp.ino` |
-| 6 | Current Node and Gateway code not in repo (repo `Cam_codeesp.ino` is older) | Node + Gateway owners | OPEN; owner will push from Windows PC |
+| 6 | Node code not in repo (Gateway pushed 7 Dec as `no_cameraandDB.ino`) | Node owner | OPEN |
+| 8 | Camera AI + servo only in older `Cam_codeesp.ino`; current Gateway sketch has none. One board or two? | Gateway owner | OPEN |
 | 7 | Thresholds for `obstacle`, `is_dark`, `fall_alert` are in the team sheet, not in repo | Node owner | OPEN |
 | 3 | ESP-NOW + hotspot channel untested | Pongsinachai + Chananphat | OPEN |
 | 4 | Hardware has arrived (PM-01, 15 Nov). Exact Gateway board model and TP4056 protection still to confirm (PM-02 / T01, due 16 Nov) | Peem + PM | OPEN |
