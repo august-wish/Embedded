@@ -64,4 +64,5 @@ Pushed by the Gateway owner: `gateway/no_cameraandDB.ino` (commit `584f16a`). Re
 - Camera AI is dropped: not required, and the board risked damage. SG90 servo dropped too.
 - `gateway/Cam_codeesp.ino` is old code, not used. `gateway/no_cameraandDB.ino` is the only Gateway sketch.
 - Project becomes a **smart cane for the elderly**.
-- Effect: IF-02/IF-06 DROPPED (contract v0.3.3). Gateway code has no actuator and no AI; see RESULTS issue #9.
+- AI is in the website instead (team answer): Dashboard Web sensor AI, `dashboard/hosted-site/src/sensor-ai.js` + `tilt-model.json` (commit `784e93c`). Read-only review: browser MLP, 6 tilt readings, 4 labels, synthetic training only, display only.
+- Effect: IF-02 DROPPED, IF-06 CHANGED to website AI (contract v0.3.4). No actuator in Gateway code; see RESULTS issue #9.

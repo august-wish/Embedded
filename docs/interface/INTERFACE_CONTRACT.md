@@ -2,7 +2,7 @@
 
 **Group:** TMR Praao  
 **Owner:** Thiti Wanganuttara — System Architect & Integration  
-**Version:** v0.3.3 — **AS BUILT** (sections 0, 6A) + v0.2 proposal text kept for reference  
+**Version:** v0.3.4 — **AS BUILT** (sections 0, 6A) + v0.2 proposal text kept for reference  
 **Date:** 7 December 2026 (ICT); v0.2 text from 10 November 2026  
 **Reviewers:** Pongsinachai (Sensor Node), Chananphat (Gateway & Cloud), Udomchok (Dashboard), Thapanakorn (PM & Test Lead)
 
@@ -26,7 +26,7 @@
 
 **Evidence used** (see `docs/integration/evidence/F02_as-built-survey_2026-12-06.md`): repo `main` at commit `8e69fcc`, a read-only GET of the team Firebase RTDB `smart_cane/` on 6 Dec 2026, **team answers on 7 Dec 2026** (relayed by Thiti), and the current Gateway sketch **`gateway/no_cameraandDB.ino`** (commit `584f16a`, 7 Dec). `gateway/Cam_codeesp.ino` is **old code, not used** (team answer 7 Dec): camera AI and servo were **dropped**. Node code is not in the repo yet.
 
-**Scope change (team answer 7 Dec):** the project is now a **smart cane for the elderly**, not an obstacle-detection cane for visually impaired users. Camera AI was not required and the board risked damage, so camera AI and the SG90 servo were removed. `no_cameraandDB.ino` is the only Gateway sketch in use.
+**Scope change (team answer 7 Dec):** the project is now a **smart cane for the elderly**, not an obstacle-detection cane for visually impaired users. Camera AI was not required and the board risked damage, so camera AI and the SG90 servo were removed. `no_cameraandDB.ino` is the only Gateway sketch in use. **AI now runs in the website** (Dashboard), not on the Gateway (team answer 7 Dec).
 
 **Hardware split as built (team answer 7 Dec):**
 
@@ -42,7 +42,8 @@
 | Gateway board | ESP32-S3 | **ESP32-CAM (AI-Thinker)** | CHANGED |
 | IF-01 Node → Gateway | ESP-NOW, 34-byte frame | ESP-NOW, **raw C struct `struct_message`** (section 4.0) | CHANGED (as built) |
 | IF-01A Gateway → Node ACK | 21-byte ACK | **None**: Gateway never sends to the Node | NOT USED |
-| IF-02 / IF-06 AI → local action | Gateway AI drives servo/audio | **Dropped** (team answer 7 Dec): no camera AI, no servo. `no_cameraandDB.ino` has no local output (no servo, buzzer or speaker). Node-side output unknown until Node code is pushed | DROPPED |
+| IF-02 Gateway → servo/audio | Gateway drives servo/audio | **Dropped** (team answer 7 Dec): no servo. `no_cameraandDB.ino` has no local output (no servo, buzzer or speaker). Node-side output unknown until Node code is pushed | DROPPED |
+| IF-06 AI | Camera AI inside Gateway | Camera AI dropped. AI moved to the website: **Web sensor AI** in the Dashboard (`dashboard/hosted-site/src/sensor-ai.js`, model `src/tilt-model.json` `cane-tilt-synthetic-mlp`): small MLP (13 inputs, 24 hidden, 4 classes) run in the browser on six consecutive `tilt_deg` readings from Firebase `latest` (distinct `seq`, about 5 s apart). Labels: `routine_motion`, `stationary_cane`, `intentional_lean`, `possible_cane_drop`. Trained and tested only on synthetic data; result is shown in a card only, it creates no event and drives no actuator | CHANGED (as built) |
 | IF-03 Gateway → Cloud | JSON `cloud.telemetry` with IDs and time fields | **Gateway writes Firebase RTDB** by HTTPS `PUT` to `smart_cane/` (section 6A), code `no_cameraandDB.ino` | CHANGED (as built) |
 | IF-03 (alt.) Cloudflare Worker + D1 | — | Code still in `dashboard/hosted-site/worker/`, but **the system uses Firebase only** (team answer 7 Dec) | NOT USED |
 | IF-04 Cloud → Dashboard | Read-model envelope | Dashboard reads Firebase `smart_cane/latest` via `dashboard/hosted-site/api/proxy.js` | CHANGED (as built) |
@@ -544,6 +545,7 @@ An interface becomes **AGREED** only after the named owners approve the same fie
 
 | Version | Date | Change | Review |
 |---|---|---|---|
+| v0.3.4 | 7 Dec 2026 | Team answer: AI is in the website. IF-06 CHANGED to the Dashboard Web sensor AI (browser MLP on 6 tilt readings, synthetic training, display only). IF-02 stays DROPPED | Thiti, from team answer + dashboard code |
 | v0.3.3 | 7 Dec 2026 | Team answer: camera AI + SG90 servo dropped (not required, board damage risk); `Cam_codeesp.ino` obsolete; `no_cameraandDB.ino` is the only Gateway sketch. Project target changed to smart cane for the elderly. IF-02/IF-06 DROPPED | Thiti, from team answer |
 | v0.3.2 | 7 Dec 2026 | From `gateway/no_cameraandDB.ino`: section 4.0 ESP-NOW raw struct (28 B expected, unmeasured), IF-01A ACK not used, section 0.1 Gateway behaviour (Firebase PUT cadence, SOS reset, Discord fall/SOS), flags decided on Node. Camera AI + servo only in older sketch; merge unknown | Thiti, from pushed code |
 | v0.3.1 | 7 Dec 2026 | Team answers: Gateway ESP32-CAM writes Firebase; Node → Gateway is ESP-NOW (format TBD from code); light, tilt and MAX30102 are on the Node; Firebase only, Worker not used; repo Gateway sketch is older. Thresholds still waiting | Thiti, from team answers |

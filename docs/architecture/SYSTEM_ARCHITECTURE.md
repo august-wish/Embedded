@@ -38,14 +38,16 @@ flowchart TD
   F["Firebase RTDB<br/>smart_cane/latest, gps, sos"]
   V["Dashboard (Vercel)<br/>api/proxy.js"]
   A["Discord webhook"]
+  W["Web sensor AI (browser)<br/>6 tilt readings, synthetic-trained"]
 
   N -->|"ESP-NOW raw struct, no ACK"| G
   G -->|"Wi-Fi write"| F
   G -->|"HTTPS, direct"| A
   F --> V
+  V --> W
 ```
 
-No camera AI, no servo (dropped 7 Dec). `gateway/Cam_codeesp.ino` is old code, not used.
+No camera AI, no servo (dropped 7 Dec). AI runs in the website (Dashboard browser model). `gateway/Cam_codeesp.ino` is old code, not used.
 
 Contract details: `docs/interface/INTERFACE_CONTRACT.md` sections 0 and 6A.
 

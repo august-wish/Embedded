@@ -3,7 +3,7 @@
 Embedded Systems (CEDT) Final Project 2026, theme: Smart Devices.
 
 ## Idea
-A smart cane. A Sensor Node at the cane tip (ESP32 + HC-SR04, tilt sensor, light sensor, MAX30102) sends readings over ESP-NOW to a Gateway at the handle (ESP32-CAM + GPS, SOS button; camera AI and servo dropped 7 Dec). The Gateway writes data to Firebase Realtime Database, and alerts a caregiver (Discord). A dashboard reads Firebase and shows data to the caregiver. Originally an obstacle-detection cane for visually impaired users; now a smart cane for the elderly. (As built, 7 Dec 2026; see contract v0.3.3 section 0.)
+A smart cane. A Sensor Node at the cane tip (ESP32 + HC-SR04, tilt sensor, light sensor, MAX30102) sends readings over ESP-NOW to a Gateway at the handle (ESP32-CAM + GPS, SOS button; camera AI and servo dropped 7 Dec). The Gateway writes data to Firebase Realtime Database, and alerts a caregiver (Discord). A dashboard reads Firebase, shows data to the caregiver, and runs a small AI model in the browser on tilt readings. Originally an obstacle-detection cane for visually impaired users; now a smart cane for the elderly. (As built, 7 Dec 2026; see contract v0.3.3 section 0.)
 
 ```
 Node --ESP-NOW--> Gateway --Wi-Fi--> Firebase --> Dashboard

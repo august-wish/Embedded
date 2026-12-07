@@ -11,6 +11,7 @@
 - **Gateway** is an **ESP32-CAM** (`gateway/no_cameraandDB.ino`): receives the Node's ESP-NOW packet (a 10-field C struct), writes it to Firebase, writes GPS every 5 s and the SOS button state, and sends SOS and fall alerts **directly to a Discord webhook**. No camera AI and no servo (dropped 7 Dec); `Cam_codeesp.ino` is old code, not used.
 - **Cloud** is **Firebase Realtime Database**, path `smart_cane/` (`latest`, `sensors`, `gps`, `sos`), latest value only. Fields: `node_id`, `seq`, `distance_cm`, `tilt_deg`, `bpm`/`pulse_ok`, `light_pct`/`is_dark`, `obstacle`, `fall_alert`.
 - **Dashboard** reads Firebase through a server proxy (Vercel). Firebase is the only Cloud.
+- **AI** runs in the **website**: a small neural network in the browser classifies cane motion (routine, stationary, intentional lean, possible cane drop) from six tilt readings. It was trained only on simulated data and only shows a result; it does not trigger alerts or an actuator. **[not validated on a physical cane]**
 - **Not in repo yet:** Node code, so thresholds for `obstacle`, `is_dark`, `fall_alert` (decided on the Node) are unknown. **[WAITING FOR CODE]**
 
 ## 3.1 Overview (proposal)
