@@ -31,17 +31,19 @@ export function emptyCaneWindow() {
   return { nodeId: null, samples: [], lastSeq: null, lastFetchMs: null };
 }
 
-// The Firebase endpoint has only "latest". A repeated seq must never become a new sample.
+// Firebase exposes only "latest"; polling can skip Node seq values between five-second samples.
 export function advanceCaneWindow(current, reading) {
   if (!Number.isSafeInteger(reading?.node_id) || !Number.isSafeInteger(reading?.seq) || reading.seq < 0) return current;
   const time = Date.parse(reading.fetched_at_utc);
   if (!Number.isFinite(time)) return current;
   if (current.nodeId === reading.node_id && current.lastSeq === reading.seq) return current;
-  const consecutive = current.nodeId === reading.node_id && current.lastSeq + 1 === reading.seq;
-  const cadence = current.lastFetchMs !== null && time - current.lastFetchMs >= 2500 && time - current.lastFetchMs <= 10000;
-  const samples = consecutive && cadence ? current.samples.slice(-(WINDOW_SIZE - 1)) : [];
-  if (typeof reading.tilt_deg === 'number' && Number.isFinite(reading.tilt_deg) && Math.abs(reading.tilt_deg) <= 180) {
-    samples.push({ seq: reading.seq, tilt_deg: reading.tilt_deg, fetched_at_utc: reading.fetched_at_utc });
+  if (typeof reading.tilt_deg !== 'number' || !Number.isFinite(reading.tilt_deg) || Math.abs(reading.tilt_deg) > 180) {
+    return { nodeId: reading.node_id, samples: [], lastSeq: reading.seq, lastFetchMs: time };
   }
+  const newer = current.nodeId === reading.node_id && reading.seq > current.lastSeq;
+  // Allow an occasional unchanged Firebase poll without mixing readings from a long outage.
+  const cadence = current.lastFetchMs !== null && time - current.lastFetchMs >= 2500 && time - current.lastFetchMs <= 20000;
+  const samples = newer && cadence ? current.samples.slice(-(WINDOW_SIZE - 1)) : [];
+  samples.push({ seq: reading.seq, tilt_deg: reading.tilt_deg, fetched_at_utc: reading.fetched_at_utc });
   return { nodeId: reading.node_id, samples, lastSeq: reading.seq, lastFetchMs: time };
 }
