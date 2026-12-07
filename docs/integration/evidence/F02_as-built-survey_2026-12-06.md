@@ -66,5 +66,6 @@ Pushed by the Gateway owner: `gateway/no_cameraandDB.ino` (commit `584f16a`). Re
 - Use case: smart cane for the elderly; GPS + SOS button + Discord let a caregiver find and help them. Other sensors stay on the cane.
 - `gateway/Cam_codeesp.ino` is old code, not used. `gateway/no_cameraandDB.ino` is the only Gateway sketch.
 - Project becomes a **smart cane for the elderly**.
-- AI is in the website instead (team answer): Dashboard Web sensor AI, `dashboard/hosted-site/src/sensor-ai.js` + `tilt-model.json` (commit `784e93c`). Read-only review: browser MLP, 6 tilt readings, 4 labels, synthetic training only, display only.
+- AI is in the website instead (team answer): Dashboard Web sensor AI, `dashboard/hosted-site/src/sensor-ai.js` + `tilt-model.json` (commit `784e93c`). Read-only review: browser MLP, 6 tilt readings, 4 labels, synthetic training only.
+- Issue #2 done by Dashboard owner (commits `0c4dd66`, `3577511`, `f3a2b8c`). Read-only review of `src/web-ai-decision.js`: `possible_cane_drop` with score ≥ 0.90 raises a Check cane alert automatically; stays until acknowledged in that browser; expires after 24 h; re-armed by a non-drop result. No Discord, no Cloud event. Window now uses increasing `seq`, polls 2.5–20 s apart. Dashboard also shows Firebase GPS on a map and an SOS banner. Not tested on hardware.
 - Effect: IF-02 DROPPED, IF-06 CHANGED to website AI (contract v0.3.4). No actuator in Gateway code; see RESULTS issue #9.

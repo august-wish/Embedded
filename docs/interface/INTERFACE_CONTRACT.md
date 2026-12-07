@@ -2,7 +2,7 @@
 
 **Group:** TMR Praao  
 **Owner:** Thiti Wanganuttara — System Architect & Integration  
-**Version:** v0.3.4 — **AS BUILT** (sections 0, 6A) + v0.2 proposal text kept for reference  
+**Version:** v0.3.5 — **AS BUILT** (sections 0, 6A) + v0.2 proposal text kept for reference  
 **Date:** 7 December 2026 (ICT); v0.2 text from 10 November 2026  
 **Reviewers:** Pongsinachai (Sensor Node), Chananphat (Gateway & Cloud), Udomchok (Dashboard), Thapanakorn (PM & Test Lead)
 
@@ -47,7 +47,7 @@
 | IF-01 Node → Gateway | ESP-NOW, 34-byte frame | ESP-NOW, **raw C struct `struct_message`** (section 4.0) | CHANGED (as built) |
 | IF-01A Gateway → Node ACK | 21-byte ACK | **None**: Gateway never sends to the Node | NOT USED |
 | IF-02 Gateway → servo/audio | Gateway drives servo/audio | **Dropped** (team answer 7 Dec): no servo. `no_cameraandDB.ino` has no local output (no servo, buzzer or speaker). Node-side output unknown until Node code is pushed | DROPPED |
-| IF-06 AI | Camera AI inside Gateway | Camera AI dropped. AI moved to the website: **Web sensor AI** in the Dashboard (`dashboard/hosted-site/src/sensor-ai.js`, model `src/tilt-model.json` `cane-tilt-synthetic-mlp`): small MLP (13 inputs, 24 hidden, 4 classes) run in the browser on six consecutive `tilt_deg` readings from Firebase `latest` (distinct `seq`, about 5 s apart). Labels: `routine_motion`, `stationary_cane`, `intentional_lean`, `possible_cane_drop`. Trained and tested only on synthetic data; trained with TensorFlow.js; the exported weights run in plain JavaScript in the browser (no ChatGPT or other external AI service is called). Experimental: `possible_cane_drop` is a cane pattern, not proof that a person fell. Result is shown in a card only, it creates no event and drives no actuator | CHANGED (as built) |
+| IF-06 AI | Camera AI inside Gateway | Camera AI dropped. AI moved to the website: **Web sensor AI** in the Dashboard (`dashboard/hosted-site/src/sensor-ai.js`, model `src/tilt-model.json` `cane-tilt-synthetic-mlp`): small MLP (13 inputs, 24 hidden, 4 classes) run in the browser on six `tilt_deg` readings from Firebase `latest` with increasing `seq`, polled 2.5–20 s apart (commit `3577511`; Node `seq` values may be skipped between polls). Labels: `routine_motion`, `stationary_cane`, `intentional_lean`, `possible_cane_drop`. Trained and tested only on synthetic data; trained with TensorFlow.js; the exported weights run in plain JavaScript in the browser (no ChatGPT or other external AI service is called). Experimental: `possible_cane_drop` is a cane pattern, not proof that a person fell. **Decision (issue #2, commit `0c4dd66`, `src/web-ai-decision.js`):** in live mode, `possible_cane_drop` with score **≥ 0.90** automatically raises a **Check cane** warning (banner, alert count, Emergency alerts card) until a caregiver acknowledges it in that browser; expires after 24 h; a non-drop result re-arms it. No Discord message, no Cloud event | CHANGED (as built) |
 | IF-03 Gateway → Cloud | JSON `cloud.telemetry` with IDs and time fields | **Gateway writes Firebase RTDB** by HTTPS `PUT` to `smart_cane/` (section 6A), code `no_cameraandDB.ino` | CHANGED (as built) |
 | IF-03 (alt.) Cloudflare Worker + D1 | — | Code still in `dashboard/hosted-site/worker/`, but **the system uses Firebase only** (team answer 7 Dec) | NOT USED |
 | IF-04 Cloud → Dashboard | Read-model envelope | Dashboard reads Firebase `smart_cane/latest` via `dashboard/hosted-site/api/proxy.js` | CHANGED (as built) |
@@ -549,6 +549,7 @@ An interface becomes **AGREED** only after the named owners approve the same fie
 
 | Version | Date | Change | Review |
 |---|---|---|---|
+| v0.3.5 | 7 Dec 2026 | Dashboard code (issue #2): Web AI now drives a decision: `possible_cane_drop` ≥ 0.90 raises a Check cane alert automatically (browser only, no Discord, no Cloud event). AI window uses increasing `seq` 2.5–20 s apart | Thiti, from dashboard code `0c4dd66`, `3577511` |
 | v0.3.4 | 7 Dec 2026 | Servo drop reason recorded (current spike rebooted ESP32-CAM). Elderly use case (GPS + SOS). Team answer: AI is in the website. IF-06 CHANGED to the Dashboard Web sensor AI (browser MLP on 6 tilt readings, synthetic training, display only). IF-02 stays DROPPED | Thiti, from team answer + dashboard code |
 | v0.3.3 | 7 Dec 2026 | Team answer: camera AI + SG90 servo dropped (not required, board damage risk); `Cam_codeesp.ino` obsolete; `no_cameraandDB.ino` is the only Gateway sketch. Project target changed to smart cane for the elderly. IF-02/IF-06 DROPPED | Thiti, from team answer |
 | v0.3.2 | 7 Dec 2026 | From `gateway/no_cameraandDB.ino`: section 4.0 ESP-NOW raw struct (28 B expected, unmeasured), IF-01A ACK not used, section 0.1 Gateway behaviour (Firebase PUT cadence, SOS reset, Discord fall/SOS), flags decided on Node. Camera AI + servo only in older sketch; merge unknown | Thiti, from pushed code |

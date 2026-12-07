@@ -76,7 +76,7 @@ When the two disagree, the PM's sheet is the plan and this file records the evid
 | 2 | BOM audio is MAX98357 amp, proposal says DFPlayer Mini | Chananphat | OPEN; no audio code in `gateway/no_cameraandDB.ino` |
 | 6 | Node code not in repo (Gateway pushed 7 Dec as `no_cameraandDB.ino`) | Node owner | OPEN |
 | 8 | Camera AI + servo only in older `Cam_codeesp.ino`; current Gateway sketch has none. One board or two? | Gateway owner | CLOSED 7 Dec: both dropped; `Cam_codeesp.ino` not used |
-| 9 | Servo dropped: Gateway code has no physical actuator (M2). AI (M4) now in the website: browser model, synthetic training only, shows a result but drives no decision or actuator. Node code not seen yet | PM + team | OPEN: PM to check M2 and M4 against grading rubric. AI decision ticket to Boom: GitHub issue #2 |
+| 9 | Servo dropped: Gateway code has no physical actuator (M2). AI (M4) now in the website: browser model, synthetic training only. Since `0c4dd66` its `possible_cane_drop` ≥ 0.90 result raises a Check cane alert automatically (decision in browser, no actuator). Node code not seen yet | PM + team | OPEN: PM to check M2 against grading rubric. M4 decision done by Boom (issue #2); not tested on hardware |
 | 7 | Thresholds for `obstacle`, `is_dark`, `fall_alert` are in the team sheet, not in repo | Node owner | OPEN |
 | 3 | ESP-NOW + hotspot channel untested | Pongsinachai + Chananphat | OPEN |
 | 4 | Hardware has arrived (PM-01, 15 Nov). Exact Gateway board model and TP4056 protection still to confirm (PM-02 / T01, due 16 Nov) | Peem + PM | OPEN |

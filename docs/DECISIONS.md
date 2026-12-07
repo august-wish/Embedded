@@ -27,6 +27,7 @@ Status values: `OPEN` (not decided) · `NO OBJECTION` (baseline in use, not conf
 
 | Date | ID | Decision | Made by | Notes |
 |---|---|---|---|---|
+| 7 Dec 2026 | D-07 | Web AI drives a decision: `possible_cane_drop` score ≥ 0.90 raises a Check cane alert in the dashboard automatically; acknowledged per browser; no Discord, no Cloud event | Dashboard owner (code `0c4dd66`, issue #2) | Contract v0.3.5. Threshold not validated on a physical cane |
 | 7 Dec 2026 | D-07 | AI runs in the website: Dashboard Web sensor AI classifies cane motion from 6 tilt readings (`possible_cane_drop` = cane, not a confirmed fall). Synthetic training only; display only | Team (relayed by Thiti); code by Dashboard owner (`784e93c`) | Contract v0.3.4. Not validated on a physical cane |
 | 7 Dec 2026 | D-01, D-07 | Camera AI + SG90 servo dropped. Camera AI not required. Servo current spike made the ESP32-CAM reboot (already running Wi-Fi + GPS); without it everything works. `Cam_codeesp.ino` is old code, not used. Project becomes a **smart cane for the elderly** | Team (relayed by Thiti) | Contract v0.3.3. IF-02/IF-06 dropped. No actuator or AI left in Gateway code (see RESULTS issue #9) |
 | 7 Dec 2026 | D-02, D-03, D-05, D-09 | Gateway code pushed (`no_cameraandDB.ino`): raw-struct ESP-NOW, no ACK, Firebase PUT cadence, Discord SOS + fall | Gateway owner (code) | Contract v0.3.2 |
