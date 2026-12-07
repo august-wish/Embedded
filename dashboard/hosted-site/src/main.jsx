@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import parse, { attributesToProps, domToReact } from 'html-react-parser';
 import template from './dashboard-template.html';
 import { advanceCaneWindow, emptyCaneWindow, predictCaneMotion, SENSOR_AI_MODEL, SENSOR_AI_WINDOW } from './sensor-ai.js';
-import { applyFirebaseStreamEvent, readFallFlag } from './firebase-fall-stream.js';
+import { acknowledgeFallNotice, advanceFallNotice, applyFirebaseStreamEvent, readFallSignal } from './firebase-fall-stream.js';
 import { acknowledgeFirebaseSosNotice, advanceFirebaseSosNotice, applyFirebaseSosEvent, readFirebaseSos } from './firebase-sos.js';
 import { acknowledgeWebAiAlert, advanceWebAiDecision, CANE_DROP_ALERT_THRESHOLD, emptyWebAiDecision, restoreWebAiDecision } from './web-ai-decision.js';
 
@@ -15,8 +15,8 @@ const FIREBASE_LATEST_URL = 'https://smart-cane-48bb0-default-rtdb.asia-southeas
 const FIREBASE_GPS_URL = 'https://smart-cane-48bb0-default-rtdb.asia-southeast1.firebasedatabase.app/smart_cane/gps.json';
 const FIREBASE_SOS_URL = 'https://smart-cane-48bb0-default-rtdb.asia-southeast1.firebasedatabase.app/smart_cane/sos.json';
 const SOS_STORAGE_KEY = 'smart-cane:somchai:sos-notice-v1';
+const FALL_STORAGE_KEY = 'smart-cane:somchai:fall-notice-v1';
 const WEB_AI_STORAGE_KEY = 'smart-cane:somchai:web-ai-decision-v1';
-const FALL_NOTICE_MS = 120000;
 const demoBase = {
   status: 'Safe', state: 'safe', safetyMessage: 'No safety concerns detected. Smart Cane is monitoring normally.',
   connection: 'Demo', sync: 'Example data only', movement: 'Walking', movementChip: 'Normal',
@@ -51,6 +51,13 @@ function loadSosNotice() {
     const value = JSON.parse(localStorage.getItem(SOS_STORAGE_KEY));
     return value && typeof value.active === 'boolean' && typeof value.pending === 'boolean'
       && typeof value.simulated === 'boolean' && Number.isFinite(value.observedAt) ? value : null;
+  } catch { return null; }
+}
+function loadFallNotice() {
+  try {
+    const value = JSON.parse(localStorage.getItem(FALL_STORAGE_KEY));
+    return value && typeof value.active === 'boolean' && typeof value.pending === 'boolean'
+      && Number.isSafeInteger(value.nodeId) && Number.isSafeInteger(value.seq) && Number.isFinite(value.observedAt) ? value : null;
   } catch { return null; }
 }
 function loadWebAiDecision() {
@@ -176,9 +183,9 @@ function ActivityList({ scenario, data }) {
     : [ [...first, '10:41 AM'], ['pin', 'Location updated', 'Benjakitti Park, Bangkok', '10:40 AM'], ['scan', 'Obstacle avoided', 'Object detected at 42 cm', '10:36 AM'], ['wifi', 'Device synchronized', 'All sensor data received', '10:31 AM'] ];
   return items.map(([icon, title, detail, time], index) => <div className="activity-item" key={`${title}-${index}`}><span className={`activity-dot ${index ? ['','blue','amber','green'][index] : 'teal'}`}><Icon name={icon} /></span><div><strong>{title}</strong><p>{detail}</p><span>{time}</span></div></div>);
 }
-function AlertArea({ data, person, acknowledged, webAiAlert, onDetails, onAcknowledge, onAcknowledgeSos }) {
-  if (data.firebaseSosPending) return <><div className="active-alert-card"><div className="active-alert-head"><span><Icon name="alert" /></span><div><span className="alert-label">FIREBASE SOS{data.firebaseSosSimulated ? ' · SIMULATED' : ''}</span><h3>{data.firebaseSosSourceActive ? 'SOS button pressed' : 'SOS needs acknowledgment'}</h3><p>{data.firebaseSosSourceActive ? `The SOS signal is active for ${person.display_name}. Contact them and check their location.` : `Firebase no longer reports active SOS for ${person.display_name}. Check on them before acknowledging.`} Sensor event time is unavailable.</p></div></div><div className="active-alert-details"><div><span>SOURCE</span><strong>Somchai Firebase feed</strong></div><div><span>SIGNAL</span><strong>{data.firebaseSosSourceActive ? 'Active' : 'Ended · awaiting acknowledgment'}</strong></div><div><span>FIRST SEEN HERE</span><strong>{formatTime(data.firebaseSosObservedAt)}</strong></div></div><div className="active-alert-actions"><button className="btn btn-danger" onClick={onAcknowledgeSos}>Acknowledge SOS</button></div></div>{data.emergency && <AlertArea data={{ ...data, firebaseSosPending: false }} person={person} acknowledged={acknowledged} onDetails={onDetails} onAcknowledge={onAcknowledge} onAcknowledgeSos={onAcknowledgeSos} />}</>;
-  if (data.nodeFeed === 'firebase' && data.nodeFallAlert === true && !data.emergency) return <div className="active-alert-card"><div className="active-alert-head"><span><Icon name="alert" /></span><div><span className="alert-label">MOCK FEED · FALL FLAG</span><h3>Fall flag observed</h3><p>A fall flag was observed for {person.display_name}. Sensor time and event ID are unavailable; please check on them.</p></div></div><div className="active-alert-details"><div><span>SOURCE</span><strong>Node {data.nodeSourceId}</strong></div><div><span>SEQ</span><strong>{data.nodeFallEventSeq ?? data.sourceSeq}</strong></div><div><span>OBSERVED AT</span><strong>{formatTime(data.nodeFallObservedAt || data.nodeCloudTime)}</strong></div></div></div>;
+function AlertArea({ data, person, acknowledged, webAiAlert, onDetails, onAcknowledge, onAcknowledgeSos, onAcknowledgeFall }) {
+  if (data.firebaseSosPending) return <><div className="active-alert-card"><div className="active-alert-head"><span><Icon name="alert" /></span><div><span className="alert-label">FIREBASE SOS{data.firebaseSosSimulated ? ' · SIMULATED' : ''}</span><h3>{data.firebaseSosSourceActive ? 'SOS button pressed' : 'SOS needs acknowledgment'}</h3><p>{data.firebaseSosSourceActive ? `The SOS signal is active for ${person.display_name}. Contact them and check their location.` : `Firebase no longer reports active SOS for ${person.display_name}. Check on them before acknowledging.`} Sensor event time is unavailable.</p></div></div><div className="active-alert-details"><div><span>SOURCE</span><strong>Somchai Firebase feed</strong></div><div><span>SIGNAL</span><strong>{data.firebaseSosSourceActive ? 'Active' : 'Ended · awaiting acknowledgment'}</strong></div><div><span>FIRST SEEN HERE</span><strong>{formatTime(data.firebaseSosObservedAt)}</strong></div></div><div className="active-alert-actions"><button className="btn btn-danger" onClick={onAcknowledgeSos}>Acknowledge SOS</button></div></div>{(data.emergency || data.nodeFallPending) && <AlertArea data={{ ...data, firebaseSosPending: false }} person={person} acknowledged={acknowledged} webAiAlert={webAiAlert} onDetails={onDetails} onAcknowledge={onAcknowledge} onAcknowledgeSos={onAcknowledgeSos} onAcknowledgeFall={onAcknowledgeFall} />}</>;
+  if (data.nodeFallPending) return <><div className="active-alert-card"><div className="active-alert-head"><span><Icon name="alert" /></span><div><span className="alert-label">MOCK FEED · FALL FLAG</span><h3>{data.nodeFallSourceActive ? 'Fall flag observed' : 'Fall flag needs acknowledgment'}</h3><p>{data.nodeFallSourceActive ? `Firebase reports a fall flag for ${person.display_name}.` : `Firebase no longer reports a fall flag for ${person.display_name}.`} Check on them before acknowledging. This is a cane sensor flag, not a confirmed human fall. Sensor event time is unavailable.</p></div></div><div className="active-alert-details"><div><span>SOURCE</span><strong>Node {data.nodeSourceId}</strong></div><div><span>SEQ</span><strong>{data.nodeFallEventSeq ?? data.sourceSeq}</strong></div><div><span>SIGNAL</span><strong>{data.nodeFallSourceActive ? 'Active' : 'Ended · awaiting acknowledgment'}</strong></div><div><span>FIRST SEEN HERE</span><strong>{formatTime(data.nodeFallObservedAt)}</strong></div></div><div className="active-alert-actions"><button className="btn btn-danger" onClick={onAcknowledgeFall}>Acknowledge fall flag</button></div></div>{data.emergency && <AlertArea data={{ ...data, nodeFallPending: false }} person={person} acknowledged={acknowledged} webAiAlert={webAiAlert} onDetails={onDetails} onAcknowledge={onAcknowledge} onAcknowledgeSos={onAcknowledgeSos} onAcknowledgeFall={onAcknowledgeFall} />}</>;
   if (!data.emergency) return webAiAlert ? null : <div className="empty-state"><span><Icon name={data.state === 'offline' ? 'wifi' : 'shield'} /></span><h3>{data.state === 'offline' ? 'Smart Cane is offline' : 'No active emergency alerts'}</h3><p>{data.state === 'offline' ? 'No recent sensor data has been received.' : 'No urgent safety events require attention.'}</p></div>;
   return <div className="active-alert-card"><div className="active-alert-head"><span><Icon name="alert" /></span><div><span className="alert-label">{data.originKind === 'simulated' ? 'DEMO EMERGENCY' : 'ACTIVE EMERGENCY'}</span><h3>{data.alertType}</h3><p>{data.alertType === 'SOS button pressed' ? 'Manual SOS was triggered by the user.' : data.originKind === 'simulated' ? 'Simulated cane motion suggests a possible drop. Check on the user.' : 'A possible fall event was reported. Check on the user.'}</p></div><button className="btn btn-danger" onClick={onDetails}>View full details</button></div><div className="active-alert-details"><div><span>SOURCE</span><strong>{data.sourceId || person.device_id}</strong></div><div><span>EVENT TIME</span><strong>{data.eventTime || 'Unavailable'}</strong></div><div><span>GPS STATUS</span><strong>{data.gpsValid ? 'Validated GPS position available' : 'GPS unavailable or invalid'}</strong></div></div><div className="active-alert-actions">{data.gpsValid && <a className="btn btn-secondary" href={`https://www.google.com/maps?q=${data.latitude},${data.longitude}`} target="_blank" rel="noreferrer">Open validated location</a>}<button className={`btn ${acknowledged ? 'btn-secondary' : 'btn-danger'}`} onClick={onAcknowledge}>{acknowledged ? 'Acknowledged · emergency active' : 'Acknowledge alert'}</button></div></div>;
 }
@@ -201,17 +208,20 @@ function App() {
   const [toast, setToast] = useState('');
   const [aiWindow, setAiWindow] = useState(emptyCaneWindow);
   const [webAiDecision, setWebAiDecision] = useState(loadWebAiDecision);
-  const [fallObservation, setFallObservation] = useState(null);
+  const [fallObservation, setFallObservation] = useState(loadFallNotice);
   const [sosObservation, setSosObservation] = useState(loadSosNotice);
   const person = people.find((item) => item.device_id === personId) || initialPerson;
   const data = useMemo(() => {
     if (scenario !== 'live') return { ...demoBase, ...scenarios[scenario], sampleTime: null, cloudTime: null };
     if (person.device_id !== initialPerson.device_id) return liveData;
     let value = liveData;
-    if (fallObservation && Date.now() - fallObservation.observedAt < FALL_NOTICE_MS && !liveData.emergency) value = { ...value, nodeFeed: 'firebase', nodeFallAlert: true, nodeFallEventSeq: fallObservation.seq,
+    if (fallObservation?.pending) value = { ...value, nodeFeed: 'firebase', nodeFallPending: true, nodeFallSourceActive: fallObservation.active, nodeFallEventSeq: fallObservation.seq,
       nodeFallObservedAt: new Date(fallObservation.observedAt).toISOString(),
-      nodeSourceId: String(fallObservation.nodeId), state: 'emergency', status: 'Fall flag observed',
-      safetyMessage: 'A fall flag was observed in the Firebase mock feed. Sensor time is unknown; please check on the user.' };
+      nodeSourceId: String(fallObservation.nodeId), state: 'emergency', status: fallObservation.active ? 'Fall flag observed' : 'Fall flag needs acknowledgment',
+      safetyMessage: fallObservation.active ? 'Firebase reports a cane fall flag. Check on Somchai; this does not confirm a person fell.'
+        : 'The Firebase fall flag has ended, but a caregiver still needs to check on Somchai and acknowledge it.' };
+    else if (fallObservation?.active && !liveData.emergency) value = { ...value, state: 'warning', status: 'Fall flag acknowledged · signal active',
+      safetyMessage: 'A caregiver acknowledged this cane fall flag on this browser. Firebase still reports the signal as active.' };
     if (sosObservation?.pending) value = { ...value, firebaseSosPending: true, firebaseSosSourceActive: sosObservation.active,
       firebaseSosSimulated: sosObservation.simulated, firebaseSosObservedAt: new Date(sosObservation.observedAt).toISOString(),
       state: 'emergency', status: sosObservation.active ? 'SOS active' : 'SOS needs acknowledgment',
@@ -226,7 +236,7 @@ function App() {
   const highHeart = heartValid && Number(data.heart) >= 120;
   const lowLight = data.nodeFeed === 'firebase' ? data.nodeDark === true : lightValid && Number(data.light) < 30;
   const nodeObstacle = data.nodeFeed === 'firebase' && data.nodeObstacle === true;
-  const nodeFall = data.nodeFeed === 'firebase' && data.nodeFallAlert === true;
+  const nodeFall = data.nodeFallPending === true;
   const firebaseSos = data.firebaseSosPending === true;
   const gpsValid = Boolean(data.gpsValid);
   const displayedLatitude = gpsValid ? data.latitude : data.gpsReportedLatitude;
@@ -245,7 +255,7 @@ function App() {
   const webAiState = liveAiReady ? 'recent' : aiWindow.samples.length === SENSOR_AI_WINDOW ? 'old' : 'none';
   const webAiAlert = scenario === 'live' && session && people.some((item) => item.device_id === initialPerson.device_id)
     && person.device_id === initialPerson.device_id ? webAiDecision.alert : null;
-  const alertCount = Number(Boolean(data.emergency)) + Number(firebaseSos) + Number(nodeFall && !data.emergency) + Number(Boolean(webAiAlert));
+  const alertCount = Number(Boolean(data.emergency)) + Number(firebaseSos) + Number(nodeFall) + Number(Boolean(webAiAlert));
   const webAiIsTopWarning = Boolean(webAiAlert) && (data.state === 'safe' || data.state === 'node');
 
   useEffect(() => {
@@ -274,6 +284,12 @@ function App() {
   useEffect(() => { setAiWindow(emptyCaneWindow()); }, [person.device_id]);
   useEffect(() => {
     try {
+      if (fallObservation) localStorage.setItem(FALL_STORAGE_KEY, JSON.stringify(fallObservation));
+      else localStorage.removeItem(FALL_STORAGE_KEY);
+    } catch { /* Keep the alert in memory if browser storage is unavailable. */ }
+  }, [fallObservation]);
+  useEffect(() => {
+    try {
       if (sosObservation) localStorage.setItem(SOS_STORAGE_KEY, JSON.stringify(sosObservation));
       else localStorage.removeItem(SOS_STORAGE_KEY);
     } catch { /* Keep the alert in memory if browser storage is unavailable. */ }
@@ -283,20 +299,13 @@ function App() {
     catch { /* Keep the cane check in memory if browser storage is unavailable. */ }
   }, [webAiDecision]);
   useEffect(() => {
-    if (!fallObservation) return;
-    const timer = setTimeout(() => setFallObservation((current) => current === fallObservation ? null : current),
-      Math.max(0, FALL_NOTICE_MS - (Date.now() - fallObservation.observedAt)));
-    return () => clearTimeout(timer);
-  }, [fallObservation]);
-  useEffect(() => {
     if (scenario !== 'live' || person.device_id !== initialPerson.device_id || typeof EventSource === 'undefined') return;
     const stream = new EventSource(FIREBASE_LATEST_URL);
     let snapshot = null;
     const receive = (type) => (event) => {
       snapshot = applyFirebaseStreamEvent(snapshot, type, event.data);
-      const fall = readFallFlag(snapshot);
-      if (fall) setFallObservation((current) => current?.nodeId === fall.nodeId && current?.seq === fall.seq
-        ? current : { ...fall, observedAt: Date.now() });
+      const fall = readFallSignal(snapshot);
+      if (fall) setFallObservation((current) => advanceFallNotice(current, fall));
     };
     stream.addEventListener('put', receive('put'));
     stream.addEventListener('patch', receive('patch'));
@@ -339,9 +348,8 @@ function App() {
         try {
           const nodeReading = await firebaseResponse.json();
           value = withFirebaseNode(value, nodeReading);
-          const fall = readFallFlag(nodeReading);
-          if (fall) setFallObservation((current) => current?.nodeId === fall.nodeId && current?.seq === fall.seq
-            ? current : { ...fall, observedAt: Date.now() });
+          const fall = readFallSignal(nodeReading);
+          if (fall) setFallObservation((current) => advanceFallNotice(current, fall));
           if (active) setAiWindow((current) => advanceCaneWindow(current, nodeReading));
         } catch { /* Keep the D1 reading or demo state. */ }
       }
@@ -378,6 +386,10 @@ function App() {
   function acknowledgeSos() {
     setSosObservation((current) => acknowledgeFirebaseSosNotice(current));
     setToast('SOS acknowledged on this browser. The Firebase signal is unchanged.');
+  }
+  function acknowledgeFall() {
+    setFallObservation((current) => acknowledgeFallNotice(current));
+    setToast('Fall flag acknowledged on this browser. The Firebase signal is unchanged.');
   }
   function acknowledgeCaneCheck() {
     setWebAiDecision((current) => acknowledgeWebAiAlert(current));
@@ -447,7 +459,8 @@ function App() {
     nodeTraceTimeLabel: data.nodeFeed === 'firebase' ? 'FETCHED AT' : 'CLOUD RECEIVED', nodeTraceTime: formatTime(data.nodeCloudTime),
     nodeObstacleFlag: data.nodeObstacle == null ? '—' : data.nodeObstacle ? 'Detected' : 'No flag',
     nodeFallFlag: data.nodeFallAlert == null ? '—' : data.nodeFallAlert ? 'Observed' : 'No flag',
-    nodeFallBannerCopy: nodeFall ? `Firebase reported a fall flag for Node ${data.nodeSourceId}, seq ${data.nodeFallEventSeq ?? data.sourceSeq}. Sensor time is unknown; please check on them.` : '',
+    nodeFallBannerTitle: data.nodeFallSourceActive ? 'Fall flag observed' : 'Fall flag needs acknowledgment',
+    nodeFallBannerCopy: nodeFall ? `${data.nodeFallSourceActive ? 'Firebase reports' : 'Firebase previously reported'} a fall flag for Node ${data.nodeSourceId}, seq ${data.nodeFallEventSeq}. Check on Somchai; this does not confirm a person fell. Sensor event time is unknown.` : '',
     nodeDarkFlag: data.nodeDark == null ? '—' : data.nodeDark ? 'Dark' : 'Not dark',
     nodePulseFlag: data.nodePulseOk == null ? '—' : data.nodePulseOk ? 'OK' : 'Invalid',
     nodeTiltValue: data.nodeTiltDeg == null ? '—' : `${data.nodeTiltDeg}°`,
@@ -461,7 +474,7 @@ function App() {
     cautionTitle: highHeart ? `High heart rate: ${data.heart} BPM` : lowLight ? `Dark environment${lightValid ? ` · ${data.light}${data.nodeFeed === 'firebase' ? '%' : ' lux'}` : ''}` : `Obstacle reported${data.distanceCm != null ? ` · ${data.distanceCm} cm` : ''}`,
     cautionCopy: data.nodeFeed === 'firebase' ? 'Reported by the Somchai mock feed; sensor time unknown. Please check the user.' : highHeart ? 'Please check how the user is feeling.' : 'Visibility may be limited. Please check the surroundings.',
     caregiverInitials: session?.name?.split(/\s+/).slice(0,2).map((x)=>x[0]).join('').toUpperCase() || 'CG', caregiverName: session?.name || 'Caregiver', caregiverEmail: session?.email || 'Signed in securely', navAlertCount: alertCount,
-    alertPageStatus: firebaseSos ? data.firebaseSosSourceActive ? `${alertCount} alert${alertCount === 1 ? '' : 's'} · SOS active` : `${alertCount} alert${alertCount === 1 ? '' : 's'} · acknowledgment needed` : data.emergency ? `${alertCount} active alert${alertCount === 1 ? '' : 's'}${acknowledged ? ' · event acknowledged' : ''}` : nodeFall ? `${alertCount} active alert${alertCount === 1 ? '' : 's'} · fall flag` : webAiAlert ? '1 Web AI cane check' : 'No active emergency',
+    alertPageStatus: firebaseSos ? data.firebaseSosSourceActive ? `${alertCount} alert${alertCount === 1 ? '' : 's'} · SOS active` : `${alertCount} alert${alertCount === 1 ? '' : 's'} · acknowledgment needed` : nodeFall ? `${alertCount} alert${alertCount === 1 ? '' : 's'} · fall flag needs acknowledgment` : data.emergency ? `${alertCount} active alert${alertCount === 1 ? '' : 's'}${acknowledged ? ' · event acknowledged' : ''}` : webAiAlert ? '1 Web AI cane check' : 'No active emergency',
     webAiAlertCopy: webAiAlert ? `Possible cane drop pattern · ${(webAiAlert.score * 100).toFixed(1)}% model score (demo threshold ${Math.round(CANE_DROP_ALERT_THRESHOLD * 100)}%). Node ${webAiAlert.nodeId}, seq ${webAiAlert.seq}. Synthetic training only; this does not confirm a person fell.` : '',
     firebaseSosLabel: data.firebaseSosSimulated ? 'FIREBASE SOS · SIMULATED' : 'FIREBASE SOS',
     firebaseSosTitle: data.firebaseSosSourceActive ? 'SOS button pressed' : 'SOS needs acknowledgment',
@@ -483,11 +496,11 @@ function App() {
     if (id === 'safetyStatusIcon') return render({}, <><Icon name={webAiIsTopWarning ? 'alert' : data.state === 'safe' ? 'shield' : data.state === 'offline' || data.state === 'node' ? 'wifi' : 'alert'} /><span className="pulse-ring" /></>);
     if (id === 'emergencyBanner') return render({ hidden: !data.emergency });
     if (id === 'firebaseSosBanner') return render({ hidden: !firebaseSos });
-    if (id === 'nodeFallBanner') return render({ hidden: !nodeFall || data.emergency });
+    if (id === 'nodeFallBanner') return render({ hidden: !nodeFall });
     if (id === 'webAiAlertBanner') return render({ hidden: !webAiAlert });
     if (id === 'cautionBanner') return render({ hidden: data.nodeFeed === 'firebase' || !(data.state === 'warning' && (highHeart || lowLight || nodeObstacle)) });
     if (id === 'nodeExtra') return render({ hidden: data.nodeFeed !== 'firebase' });
-    if (id === 'nodeFallFlag' || id === 'nodeObstacleFlag') return render({ className: id === 'nodeFallFlag' ? nodeFall ? 'is-alert' : '' : nodeObstacle ? 'is-alert' : '' }, overrides[id]);
+    if (id === 'nodeFallFlag' || id === 'nodeObstacleFlag') return render({ className: id === 'nodeFallFlag' ? data.nodeFallAlert === true ? 'is-alert' : '' : nodeObstacle ? 'is-alert' : '' }, overrides[id]);
     if (id === 'heartCard' || id === 'lightCard') return render({ className: `metric-card ${(id === 'heartCard' && highHeart) || (id === 'lightCard' && lowLight) ? 'warning-metric' : ''}` });
     if (id === 'webAiCard') return render({ className: `ai-summary-card ai-${webAiState}` });
     if (id === 'webAiStatus') return render({ className: `status-chip ${webAiState === 'recent' ? 'status-normal' : webAiState === 'demo' ? 'status-warning' : 'status-muted'}` }, overrides[id]);
@@ -503,7 +516,7 @@ function App() {
     }
     if (node.name === 'a' && attrs.className?.includes('maps-link')) return render({ href: gpsValid ? mapsHref : undefined, 'aria-disabled': !gpsValid, className: `${attrs.className || ''} ${gpsValid ? '' : 'disabled-link'}`.trim(), hidden: !gpsValid });
     if (id === 'recentActivity') return render({}, <ActivityList scenario={scenario} data={data} />);
-    if (id === 'activeAlertArea') return render({}, <><AlertArea data={data} person={person} acknowledged={acknowledged} webAiAlert={webAiAlert} onDetails={() => setAlertModal(true)} onAcknowledge={acknowledge} onAcknowledgeSos={acknowledgeSos} />{webAiAlert && <WebAiAlert alert={webAiAlert} person={person} onAcknowledge={acknowledgeCaneCheck} />}</>);
+    if (id === 'activeAlertArea') return render({}, <><AlertArea data={data} person={person} acknowledged={acknowledged} webAiAlert={webAiAlert} onDetails={() => setAlertModal(true)} onAcknowledge={acknowledge} onAcknowledgeSos={acknowledgeSos} onAcknowledgeFall={acknowledgeFall} />{webAiAlert && <WebAiAlert alert={webAiAlert} person={person} onAcknowledge={acknowledgeCaneCheck} />}</>);
     if (id === 'alertHistoryBody') return render({}, data.recentEvents?.length ? data.recentEvents.slice(0,20).map((event) => <tr key={event.event_id}><td><span className="table-event danger"><Icon name="alert" />{eventLabel(event.event_type)}</span><small className="event-id">{event.event_id}</small></td><td>{event.source_id || event.device_id || 'Unknown'}</td><td>{formatTime(event.occurred_at_utc)}</td><td>{event.gps?.fix_valid ? `${Number(event.gps.lat_deg).toFixed(5)}, ${Number(event.gps.lon_deg).toFixed(5)}` : 'GPS unavailable'}</td><td><span className="status-chip status-muted">{event.delivery_state || 'unknown'}</span></td></tr>) : <tr><td colSpan="5">No alert records yet</td></tr>);
     if (id === 'peopleList') return render({}, (people.length ? people : [initialPerson]).map((item) => <button type="button" className={`person-list-item ${item.device_id === personId ? 'active' : ''}`} key={item.device_id} onClick={() => { setPersonId(item.device_id); setPeopleModal(false); }}><span>{item.display_name.slice(0,2).toUpperCase()}</span><div><strong>{item.display_name}</strong><small>{item.relationship || 'Person in care'} · {item.device_id}</small></div><i>{item.device_id === personId ? 'กำลังดู' : 'เลือก'}</i></button>));
     if (id === 'personForm') return render({ onSubmit: addPerson });
@@ -517,6 +530,7 @@ function App() {
     if (id === 'closeModal') return render({ onClick: () => setAlertModal(false) });
     if (id === 'viewAlertButton') return render({ onClick: () => setAlertModal(true) });
     if (id === 'viewFirebaseSosButton') return render({ onClick: () => navigate('alerts') });
+    if (id === 'viewNodeFallButton') return render({ onClick: () => navigate('alerts') });
     if (id === 'viewWebAiAlertButton') return render({ onClick: () => navigate('alerts') });
     if (id === 'acknowledgeButton') return render({ onClick: acknowledge });
     if (id === 'overviewMap') return hasMapCoordinates ? render({ className: `${attrs.className || ''} map-with-position`.trim(), 'aria-label': `${locationLabel}: ${displayedLatitude.toFixed(6)}, ${displayedLongitude.toFixed(6)}` },

@@ -16,3 +16,21 @@ export function readFallFlag(snapshot) {
   if (snapshot?.fall_alert !== true || !Number.isSafeInteger(snapshot.node_id) || !Number.isSafeInteger(snapshot.seq)) return null;
   return { nodeId: snapshot.node_id, seq: snapshot.seq };
 }
+
+export function readFallSignal(snapshot) {
+  if (typeof snapshot?.fall_alert !== 'boolean' || !Number.isSafeInteger(snapshot.node_id) || snapshot.node_id < 0
+    || !Number.isSafeInteger(snapshot.seq) || snapshot.seq < 0) return null;
+  return { active: snapshot.fall_alert, nodeId: snapshot.node_id, seq: snapshot.seq };
+}
+
+export function advanceFallNotice(previous, signal, observedAt = Date.now()) {
+  if (!signal) return previous;
+  if (!signal.active) return previous?.pending ? { ...previous, active: false } : null;
+  if (previous?.active && previous.nodeId === signal.nodeId) return previous;
+  return { active: true, pending: true, nodeId: signal.nodeId, seq: signal.seq, observedAt };
+}
+
+export function acknowledgeFallNotice(previous) {
+  if (!previous?.pending) return previous;
+  return previous.active ? { ...previous, pending: false } : null;
+}

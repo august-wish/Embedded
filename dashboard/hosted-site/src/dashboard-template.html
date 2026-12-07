@@ -125,9 +125,10 @@
             <button class="btn btn-danger" id="viewFirebaseSosButton">View alert details</button>
           </div>
 
-          <div class="emergency-banner" id="nodeFallBanner" hidden>
+          <div class="emergency-banner" id="nodeFallBanner" hidden role="alert">
             <div class="emergency-icon"><svg><use href="#i-alert"/></svg></div>
-            <div class="emergency-copy"><span class="alert-label">MOCK FEED · FALL FLAG</span><h3>Fall flag observed</h3><p id="nodeFallBannerCopy">A fall flag was observed. Sensor time is unknown; please check on them.</p></div>
+            <div class="emergency-copy"><span class="alert-label">MOCK FEED · FALL FLAG</span><h3 id="nodeFallBannerTitle">Fall flag observed</h3><p id="nodeFallBannerCopy">A fall flag was observed. Sensor time is unknown; please check on them.</p></div>
+            <button class="btn btn-danger" id="viewNodeFallButton" type="button">View alert details</button>
           </div>
 
           <div class="caution-banner web-ai-caution" id="webAiAlertBanner" hidden role="alert">
