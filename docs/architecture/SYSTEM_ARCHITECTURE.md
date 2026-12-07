@@ -9,6 +9,8 @@
 
 ## 1. Project purpose
 
+> **As built (7 Dec 2026):** the project is now a **smart cane for the elderly**. Camera AI and the servo were dropped (contract v0.3.3). The purpose and goals below are the original proposal.
+
 Build a prototype smart cane that assists visually impaired users through obstacle awareness, local physical/audio warnings, and caregiver visibility of important events.
 
 **Architecture goals**
@@ -33,18 +35,17 @@ Source: repo `main` @ `8e69fcc`, read-only check of Firebase RTDB, team answers 
 flowchart TD
   N["Sensor Node ESP32<br/>HC-SR04 · tilt · light · MAX30102"]
   G["Gateway ESP32-CAM<br/>no_cameraandDB.ino<br/>GPS · SOS"]
-  C["Camera AI (older Cam_codeesp.ino)<br/>merge unknown"]
-  S["SG90 servo<br/>90° for 500 ms"]
   F["Firebase RTDB<br/>smart_cane/latest, gps, sos"]
   V["Dashboard (Vercel)<br/>api/proxy.js"]
   A["Discord webhook"]
 
   N -->|"ESP-NOW raw struct, no ACK"| G
   G -->|"Wi-Fi write"| F
-  C -. "AI score > 0.5" .-> S
   G -->|"HTTPS, direct"| A
   F --> V
 ```
+
+No camera AI, no servo (dropped 7 Dec). `gateway/Cam_codeesp.ino` is old code, not used.
 
 Contract details: `docs/interface/INTERFACE_CONTRACT.md` sections 0 and 6A.
 

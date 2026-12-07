@@ -27,7 +27,8 @@ Status values: `OPEN` (not decided) · `NO OBJECTION` (baseline in use, not conf
 
 | Date | ID | Decision | Made by | Notes |
 |---|---|---|---|---|
-| 7 Dec 2026 | D-02, D-03, D-05, D-09 | Gateway code pushed (`no_cameraandDB.ino`): raw-struct ESP-NOW, no ACK, Firebase PUT cadence, Discord SOS + fall | Gateway owner (code) | Contract v0.3.2. Camera AI + servo merge still unknown |
+| 7 Dec 2026 | D-01, D-07 | Camera AI + SG90 servo dropped (not required, board damage risk). `Cam_codeesp.ino` is old code, not used. Project becomes a **smart cane for the elderly** | Team (relayed by Thiti) | Contract v0.3.3. IF-02/IF-06 dropped. No actuator or AI left in Gateway code (see RESULTS issue #9) |
+| 7 Dec 2026 | D-02, D-03, D-05, D-09 | Gateway code pushed (`no_cameraandDB.ino`): raw-struct ESP-NOW, no ACK, Firebase PUT cadence, Discord SOS + fall | Gateway owner (code) | Contract v0.3.2 |
 | 7 Dec 2026 | D-02, D-04, D-10 | Team answers: ESP-NOW Node → Gateway; Gateway ESP32-CAM writes Firebase; Firebase only; light/tilt/MAX30102 on Node | Team (relayed by Thiti) | Contract v0.3.1. Code to be pushed when owner has Windows PC |
 | 6 Dec 2026 | – | Real build is the source of truth; docs follow working code (contract v0.3) | Thiti (architect), on team direction | Unknowns marked UNKNOWN, not guessed |
 | 14 Nov 2026 | D-02a | Contract text now states magic `0x5343` is sent as bytes `43 53` (ASCII "CS"), not "SC". **Wording only, wire value unchanged.** | Thiti (architect) | Owners still to confirm value vs byte order |

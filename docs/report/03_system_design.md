@@ -6,8 +6,9 @@
 
 > The real build differs from the proposal. Team code is the source of truth; the proposal text below stays for comparison. Details: contract v0.3 sections 0 and 6A, evidence F-02.
 
+- **Scope:** a **smart cane for the elderly** (changed from obstacle detection for visually impaired users). Camera AI and servo were dropped: not required, and the board risked damage.
 - **Sensor Node** (ESP32): HC-SR04, tilt sensor, light sensor, MAX30102. Sends to the Gateway by **ESP-NOW**.
-- **Gateway** is an **ESP32-CAM** (`gateway/no_cameraandDB.ino`): receives the Node's ESP-NOW packet (a 10-field C struct), writes it to Firebase, writes GPS every 5 s and the SOS button state, and sends SOS and fall alerts **directly to a Discord webhook**. Camera AI + servo exist in an older sketch (`Cam_codeesp.ino`); whether they join this board is **[ASK OWNER]**.
+- **Gateway** is an **ESP32-CAM** (`gateway/no_cameraandDB.ino`): receives the Node's ESP-NOW packet (a 10-field C struct), writes it to Firebase, writes GPS every 5 s and the SOS button state, and sends SOS and fall alerts **directly to a Discord webhook**. No camera AI and no servo (dropped 7 Dec); `Cam_codeesp.ino` is old code, not used.
 - **Cloud** is **Firebase Realtime Database**, path `smart_cane/` (`latest`, `sensors`, `gps`, `sos`), latest value only. Fields: `node_id`, `seq`, `distance_cm`, `tilt_deg`, `bpm`/`pulse_ok`, `light_pct`/`is_dark`, `obstacle`, `fall_alert`.
 - **Dashboard** reads Firebase through a server proxy (Vercel). Firebase is the only Cloud.
 - **Not in repo yet:** Node code, so thresholds for `obstacle`, `is_dark`, `fall_alert` (decided on the Node) are unknown. **[WAITING FOR CODE]**

@@ -54,7 +54,14 @@ Pushed by the Gateway owner: `gateway/no_cameraandDB.ino` (commit `584f16a`). Re
 - ESP-NOW receive of a raw C `struct_message` (10 fields, 28 bytes expected, not measured); length check only; no ACK, no dedup.
 - Firebase: HTTPS `PUT` of `latest` + `sensors` on every Node packet; `gps` every 5 s (`null` coordinates with no fix); `sos` true on press, false after 3 s.
 - Discord direct: SOS press, Node `fall_alert` (first rise, then every 15 s), boot message.
-- No camera AI and servo is commented out; those exist only in older `Cam_codeesp.ino`.
+- No camera AI and servo is commented out.
 - Flags `obstacle`/`is_dark`/`fall_alert`/`pulse_ok` are decided on the Node.
 
-**Still open:** Node code (thresholds, send rate, channel), camera AI + servo on the same board or another, measured `sizeof(struct_message)`.
+**Still open:** Node code (thresholds, send rate, channel), measured `sizeof(struct_message)`.
+
+## Scope change (team answer, 7 Dec 2026)
+
+- Camera AI is dropped: not required, and the board risked damage. SG90 servo dropped too.
+- `gateway/Cam_codeesp.ino` is old code, not used. `gateway/no_cameraandDB.ino` is the only Gateway sketch.
+- Project becomes a **smart cane for the elderly**.
+- Effect: IF-02/IF-06 DROPPED (contract v0.3.3). Gateway code has no actuator and no AI; see RESULTS issue #9.

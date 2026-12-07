@@ -51,11 +51,11 @@ When the two disagree, the PM's sheet is the plan and this file records the evid
 | H03 | Cloud down → Gateway buffers → replay, no duplicate rows | NOT TESTED | | D-03, D-04 |
 | H04 | Node + Gateway sensors (MAX30102, GPS, LDR) → Cloud → Dashboard, with IDs, units, validity | NOT TESTED | | D-04, D-10 |
 | H05 | SOS with no GPS fix: no stale position shown, same `event_id` on retry | NOT TESTED | | D-05, D-06 |
-| H06 | Real AI output → Gateway decision → servo/audio, with latency | NOT TESTED | | D-01, D-07 |
+| H06 | Real AI output → Gateway decision → servo/audio, with latency | DROPPED (camera AI + servo removed 7 Dec) | | D-01, D-07 |
 | H07 | Several nodes at once stay distinct in Gateway, Cloud, Dashboard | NOT TESTED | | D-08 |
 | H08 | One real HC-SR04/MPU6050 reading traced Node → Gateway → Cloud → Dashboard | NOT TESTED | | all owners |
 | H09 | Discord retry / failure handling and secret handling | NOT TESTED | | D-05 |
-| H10 | Internet cut: local warning and servo stop still safe | NOT TESTED | | D-01, D-07 |
+| H10 | Internet cut: local warning and servo stop still safe | NOT TESTED (no servo since 7 Dec; local warning part only, if any) | | D-01, D-07 |
 
 ## Offline / mock checks (not hardware)
 
@@ -73,9 +73,10 @@ When the two disagree, the PM's sheet is the plan and this file records the evid
 | # | Issue | Owner | Status |
 |---|---|---|---|
 | 1 | BOM Gateway link is ESP32-CAM, proposal says ESP32-S3; pin count may be too low | Chananphat | CLOSED 6 Dec: Gateway code targets ESP32-CAM AI-Thinker (D-01) |
-| 2 | BOM audio is MAX98357 amp, proposal says DFPlayer Mini | Chananphat | OPEN; no audio code in `gateway/Cam_codeesp.ino` |
+| 2 | BOM audio is MAX98357 amp, proposal says DFPlayer Mini | Chananphat | OPEN; no audio code in `gateway/no_cameraandDB.ino` |
 | 6 | Node code not in repo (Gateway pushed 7 Dec as `no_cameraandDB.ino`) | Node owner | OPEN |
-| 8 | Camera AI + servo only in older `Cam_codeesp.ino`; current Gateway sketch has none. One board or two? | Gateway owner | OPEN |
+| 8 | Camera AI + servo only in older `Cam_codeesp.ino`; current Gateway sketch has none. One board or two? | Gateway owner | CLOSED 7 Dec: both dropped; `Cam_codeesp.ino` not used |
+| 9 | With servo and camera AI dropped, Gateway code has no physical actuator (M2) and no AI model output (M4). Node code not seen yet | PM + team | OPEN: PM to check against grading rubric |
 | 7 | Thresholds for `obstacle`, `is_dark`, `fall_alert` are in the team sheet, not in repo | Node owner | OPEN |
 | 3 | ESP-NOW + hotspot channel untested | Pongsinachai + Chananphat | OPEN |
 | 4 | Hardware has arrived (PM-01, 15 Nov). Exact Gateway board model and TP4056 protection still to confirm (PM-02 / T01, due 16 Nov) | Peem + PM | OPEN |

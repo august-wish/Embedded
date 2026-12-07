@@ -7,6 +7,8 @@
 **Decision status:** **PROPOSED / NOT APPROVED**  
 **Verification status:** **31/31 offline checks PASS (22 binary/JSON candidate + 9 as-built Firebase, 6 Dec 2026); 0 physical integration tests executed**
 
+> **v0.3.3 note (7 Dec 2026):** camera AI and servo were dropped, so IF-02/IF-06 rows and H06 are history only.
+>
 > **v0.3.2 note (7 Dec 2026):** the real Gateway (`gateway/no_cameraandDB.ino`) uses a raw C struct (contract §4.0) and no ACK, so the 34-byte frame and 21-byte ACK in sections 3–4 are **not used by the real build**; kept as history only. The real Cloud records are Firebase RTDB (contract section 6A); their vectors are in section 2A.
 
 ## 1. วัตถุประสงค์และขอบเขต
