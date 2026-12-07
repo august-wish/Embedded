@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261205-fall-stream">
+<link rel="stylesheet" href="styles.css?v=20261206-hero-flow">
 </head>
 <body>
   <svg class="svg-sprite" aria-hidden="true">
@@ -119,9 +119,21 @@
             <button class="btn btn-danger" id="viewAlertButton">View alert details</button>
           </div>
 
+          <div class="emergency-banner" id="firebaseSosBanner" hidden role="alert">
+            <div class="emergency-icon"><svg><use href="#i-alert"/></svg></div>
+            <div class="emergency-copy"><span class="alert-label" id="firebaseSosLabel">FIREBASE SOS</span><h3 id="firebaseSosTitle">SOS button pressed</h3><p id="firebaseSosCopy">Somchai's SOS signal is active. Contact them and check their location. Sensor event time is unavailable.</p></div>
+            <button class="btn btn-danger" id="viewFirebaseSosButton">View alert details</button>
+          </div>
+
           <div class="emergency-banner" id="nodeFallBanner" hidden>
             <div class="emergency-icon"><svg><use href="#i-alert"/></svg></div>
             <div class="emergency-copy"><span class="alert-label">MOCK FEED · FALL FLAG</span><h3>Fall flag observed</h3><p id="nodeFallBannerCopy">A fall flag was observed. Sensor time is unknown; please check on them.</p></div>
+          </div>
+
+          <div class="caution-banner web-ai-caution" id="webAiAlertBanner" hidden role="alert">
+            <div class="caution-icon"><svg><use href="#i-alert"/></svg></div>
+            <div><span class="alert-label">EXPERIMENTAL WEB AI · CANE CHECK</span><h3>Check the cane and user</h3><p id="webAiAlertCopy">Possible cane drop pattern. Synthetic training only; this does not confirm a person fell.</p></div>
+            <button class="btn btn-secondary" id="viewWebAiAlertButton" type="button">View cane check</button>
           </div>
 
           <div class="caution-banner" id="cautionBanner" hidden>
@@ -182,7 +194,7 @@
 
           <div class="overview-lower">
             <article class="card map-card">
-              <div class="card-header"><div><span class="section-kicker">VALIDATED GPS</span><h3>Latest known location</h3></div><div class="gps-live" id="gpsAvailability"><span></span>GPS unavailable</div></div>
+              <div class="card-header"><div><span class="section-kicker" id="gpsSectionKicker">VALIDATED GPS</span><h3 id="gpsHeading">Latest known location</h3></div><div class="gps-live" id="gpsAvailability"><span></span>GPS unavailable</div></div>
               <div class="map" id="overviewMap" aria-label="Mock map showing latest known location near Benjakitti Park, Bangkok">
                 <div class="map-canvas">
                   <svg viewBox="0 0 1000 520" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -199,7 +211,7 @@
                   <div class="map-legend" id="overviewMapLegend"><span class="gps-dot"></span>Latest GPS position</div>
                 </div>
               </div>
-              <div class="location-details"><div><span>LAST VALIDATED POSITION</span><strong id="locationLabel">Waiting for a valid GPS fix</strong><small id="locationCoordinates">Coordinates unavailable</small></div><div class="location-time"><span>GPS SAMPLE TIME</span><strong id="gpsTimestamp">Unavailable</strong></div><a class="btn btn-secondary maps-link disabled-link" id="overviewMapsLink" aria-disabled="true" target="_blank" rel="noreferrer"><svg><use href="#i-external"/></svg>Open in Google Maps</a></div>
+              <div class="location-details"><div><span id="locationSectionLabel">LAST VALIDATED POSITION</span><strong id="locationLabel">Waiting for a valid GPS fix</strong><small id="locationCoordinates">Coordinates unavailable</small></div><div class="location-time"><span id="gpsTimeLabel">GPS SAMPLE TIME</span><strong id="gpsTimestamp">Unavailable</strong></div><a class="btn btn-secondary maps-link disabled-link" id="overviewMapsLink" aria-disabled="true" target="_blank" rel="noreferrer"><svg><use href="#i-external"/></svg>Open in Google Maps</a></div>
             </article>
 
             <article class="card activity-card">
@@ -320,6 +332,6 @@
     </div>
   </div>
   <div class="toast" id="toast" role="status" hidden><svg><use href="#i-check"/></svg><div><strong>Alert acknowledged</strong><span>Emergency remains active until safety is verified.</span></div></div>
-  <script src="app.js?v=20261205-fall-stream"></script>
+  <script src="app.js?v=20261206-gps-current"></script>
 </body>
 </html>

@@ -7,7 +7,7 @@
     "build:vercel": "npm run build && node scripts/build-vercel.mjs",
     "generate:mock-ai": "node scripts/generate-mock-ai-training-data.mjs",
     "train:mock-ai": "npm run generate:mock-ai && node scripts/train-sensor-ai.mjs",
-    "test": "node scripts/test-worker.mjs && node scripts/test-vercel-proxy.mjs && node scripts/test-sensor-ai.mjs && node scripts/test-firebase-fall-stream.mjs"
+    "test": "node scripts/test-worker.mjs && node scripts/test-vercel-proxy.mjs && node scripts/test-sensor-ai.mjs && node scripts/test-web-ai-decision.mjs && node scripts/test-firebase-fall-stream.mjs && node scripts/test-firebase-sos.mjs"
   },
   "dependencies": {
     "html-react-parser": "^5.2.10",
