@@ -30,7 +30,7 @@
 
 **Why the servo was dropped (Gateway owner, 7 Dec):** the ESP32-CAM was already running the code, Wi-Fi and GPS. When the servo turned, it pulled a current spike the board's power could not supply, so the board rebooted itself. With the servo removed, everything works normally.
 
-**Use case:** an elderly person who does not carry a phone can still be found (GPS) and call for help (SOS button, Discord). The other sensors stay on the cane. `no_cameraandDB.ino` is the only Gateway sketch in use. **AI now runs in the website** (Dashboard), not on the Gateway (team answer 7 Dec).
+**Use case:** smart cane for the elderly: a caregiver can find the user (GPS) and the user can call for help (SOS button, Discord). The other sensors stay on the cane. `no_cameraandDB.ino` is the only Gateway sketch in use. **AI now runs in the website** (Dashboard), not on the Gateway (team answer 7 Dec).
 
 **Hardware split as built (team answer 7 Dec):**
 
@@ -549,7 +549,7 @@ An interface becomes **AGREED** only after the named owners approve the same fie
 
 | Version | Date | Change | Review |
 |---|---|---|---|
-| v0.3.4 | 7 Dec 2026 | Servo drop reason recorded (current spike rebooted ESP32-CAM). Elderly use case (no phone: GPS + SOS). Team answer: AI is in the website. IF-06 CHANGED to the Dashboard Web sensor AI (browser MLP on 6 tilt readings, synthetic training, display only). IF-02 stays DROPPED | Thiti, from team answer + dashboard code |
+| v0.3.4 | 7 Dec 2026 | Servo drop reason recorded (current spike rebooted ESP32-CAM). Elderly use case (GPS + SOS). Team answer: AI is in the website. IF-06 CHANGED to the Dashboard Web sensor AI (browser MLP on 6 tilt readings, synthetic training, display only). IF-02 stays DROPPED | Thiti, from team answer + dashboard code |
 | v0.3.3 | 7 Dec 2026 | Team answer: camera AI + SG90 servo dropped (not required, board damage risk); `Cam_codeesp.ino` obsolete; `no_cameraandDB.ino` is the only Gateway sketch. Project target changed to smart cane for the elderly. IF-02/IF-06 DROPPED | Thiti, from team answer |
 | v0.3.2 | 7 Dec 2026 | From `gateway/no_cameraandDB.ino`: section 4.0 ESP-NOW raw struct (28 B expected, unmeasured), IF-01A ACK not used, section 0.1 Gateway behaviour (Firebase PUT cadence, SOS reset, Discord fall/SOS), flags decided on Node. Camera AI + servo only in older sketch; merge unknown | Thiti, from pushed code |
 | v0.3.1 | 7 Dec 2026 | Team answers: Gateway ESP32-CAM writes Firebase; Node → Gateway is ESP-NOW (format TBD from code); light, tilt and MAX30102 are on the Node; Firebase only, Worker not used; repo Gateway sketch is older. Thresholds still waiting | Thiti, from team answers |
