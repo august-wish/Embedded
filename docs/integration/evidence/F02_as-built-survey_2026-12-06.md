@@ -61,7 +61,9 @@ Pushed by the Gateway owner: `gateway/no_cameraandDB.ino` (commit `584f16a`). Re
 
 ## Scope change (team answer, 7 Dec 2026)
 
-- Camera AI is dropped: not required, and the board risked damage. SG90 servo dropped too.
+- Camera AI is dropped: not required.
+- SG90 servo dropped: when it turned, its current spike was more than the ESP32-CAM power could give (board already running Wi-Fi + GPS), so the board rebooted itself. Without the servo everything works normally.
+- Use case: an elderly person who does not carry a phone; GPS + SOS button + Discord let a caregiver find and help them. Other sensors stay on the cane.
 - `gateway/Cam_codeesp.ino` is old code, not used. `gateway/no_cameraandDB.ino` is the only Gateway sketch.
 - Project becomes a **smart cane for the elderly**.
 - AI is in the website instead (team answer): Dashboard Web sensor AI, `dashboard/hosted-site/src/sensor-ai.js` + `tilt-model.json` (commit `784e93c`). Read-only review: browser MLP, 6 tilt readings, 4 labels, synthetic training only, display only.
