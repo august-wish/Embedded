@@ -400,7 +400,7 @@ class Builder:
         line("Final Project Report", 32, True, after=18, before=6)
         line("Smart Cane: ไม้เท้าอัจฉริยะสำหรับผู้สูงอายุ", 28, True, after=24)
         line("Present to 2110356 Embedded System", 18, after=6)
-        line("กลุ่ม Tomorrow to Paaro (TMR Praao)", 20, True, after=18)
+        line("กลุ่ม TMR Praao", 20, True, after=18)
         members = [
             ("ฐปนกร จิตต์วิบูลย์โสภณ", "6833057221"),
             ("ฐิติ หวังอนุตตร", "6833061721"),
@@ -676,7 +676,7 @@ def build():
         blocks = parse_blocks(read(name))
         B.render(blocks, first_h1_break=(name == "07_appendix.md"))
     B.doc.core_properties.title = "Smart Cane Final Report"
-    B.doc.core_properties.author = "Tomorrow to Paaro (TMR Praao)"
+    B.doc.core_properties.author = "TMR Praao"
     B.doc.save(OUT_DOCX)
     print("saved", OUT_DOCX)
 

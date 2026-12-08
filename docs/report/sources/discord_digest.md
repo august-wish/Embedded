@@ -32,7 +32,7 @@ ESP32 (Node) x1; ESP32-S3 WROOM-CAM (Gateway; built with ESP32-CAM AI-Thinker) x
 ## Team doc correction (บท embedded, latest)
 - Heart-rate sensor in the build is XD-58C pulse sensor (analog), NOT MAX30102. Node sensors: HC-SR04, LDR, MPU6050, XD-58C. Gateway: NEO-6M GPS + SOS button.
 - Thresholds: obstacle < 100 cm; dark = light drops 40 % below baseline captured at power-on; BPM normal 50-120 (<50 slow, >120 fast); MPU6050 measures impact + tilt vs baseline at power-on; cases: fall impact, tilt (about to fall), normal hard put-down, normal angle.
-- Group name: Tomorrow to Paaro (TMR Praao). Thai elderly 60+ = 21.7 % (needs citation).
+- Group name: TMR Praao (team name; do not expand). Thai elderly 60+ = 21.7 % (needs citation).
 
 ## Open contradictions
 - Gateway board: BOM ESP32-S3 vs as-built ESP32-CAM (use ESP32-CAM).
