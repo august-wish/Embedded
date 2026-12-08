@@ -31,7 +31,7 @@ MONO = "Consolas"
 BODY_PT, H1_PT, H2_PT, H3_PT, TABLE_PT, CAP_PT, CODE_PT = 16, 20, 18, 16, 14, 14, 10
 TEXT_W_CM = 21.0 - 3.81 - 2.54  # A4 minus margins (left 1.5 in, right 1 in)
 CACHE = tempfile.mkdtemp(prefix="sc_figs_")
-CROP_BOTTOM = {"fig_test_fall.png": 600}  # hide video player controls
+CROP_BOTTOM = {}  # old preview frames needed this; hi-res frames are pre-cropped
 CROP_BOX = {"fig_dashboard.png": (432, 85, 830, 460)}  # test frames and cane photo are pre-cropped from the 1920x1080 videos
 UPSCALE = set()
 MATH_FONT = "Cambria Math"
@@ -327,7 +327,7 @@ def image_size(aspect, n, base):
     if base == "fig3_1_overview.png":
         return Cm(10.5)
     if base == "fig_cane_photo.png":
-        return Cm(7.0)
+        return int(Cm(9.0) * aspect)  # vertical photo: full cane, 9 cm tall
     if base in ("fig_dash_overview.png", "fig_dash_ai_gps.png"):
         return Cm(13.0)
     maxw = Cm(3.4) if n >= 4 else Cm(6.0 if n >= 2 else 7.0)
@@ -610,7 +610,7 @@ class Builder:
                 c.width = cw
                 p = c.paragraphs[0]
                 fmt(p, before=2, after=0, align=WD_ALIGN_PARAGRAPH.CENTER, indent_first=Inches(0), keep_next=True, line=None)
-                p.add_run().add_picture(f, width=Cm(5.6))
+                p.add_run().add_picture(f, width=Cm(7.2))
                 p2 = c.add_paragraph()
                 fmt(p2, after=3, align=WD_ALIGN_PARAGRAPH.CENTER, indent_first=Inches(0), keep_next=True, line=19)
                 run_font(p2.add_run("(" + alt + ")"), size=CAP_PT)
