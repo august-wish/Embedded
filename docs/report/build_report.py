@@ -122,10 +122,10 @@ def add_field(paragraph, instr, placeholder="", size=None):
 SLIDES_URL = "https://mycourseville-default.s3.ap-southeast-1.amazonaws.com/useruploaded_course_files/2026_1/86806/attachment_slots/TMR_Praao_Final_Project_Presentation_compressed-1521563-17967303496011.pdf"
 VIDEO_URL = "https://www.youtube.com/watch?v=nM0TSJD-_94"
 
-LINE_PT = 20  # Angsana New "single" renders ~1.7x the font size; fixed pitch keeps the 10-page limit
+LINE_PT = 18  # Angsana New "single" renders ~1.7x the font size; fixed pitch keeps the 10-page limit
 
 
-def fmt(p, before=0, after=3, indent_first=None, left=None, align=None, keep_next=False, line=LINE_PT):
+def fmt(p, before=0, after=2, indent_first=None, left=None, align=None, keep_next=False, line=LINE_PT):
     pf = p.paragraph_format
     pf.space_before = Pt(before)
     pf.space_after = Pt(after)
@@ -330,11 +330,11 @@ def prepare_image(path):
 
 def image_size(aspect, n, base):
     if base == "fig3_1_overview.png":
-        return Cm(11.5)
+        return Cm(10.5)
     if base == "fig_cane_photo.png":
-        return Cm(8.5)
+        return Cm(7.0)
     if base in ("fig_dash_overview.png", "fig_dash_ai_gps.png"):
-        return Cm(14.5)
+        return Cm(13.0)
     maxw = Cm(3.4) if n >= 4 else Cm(6.0 if n >= 2 else 7.0)
     maxh = Cm(4.6) if n >= 2 else Cm(3.6)
     w = min(maxw, int(maxh * aspect))
@@ -525,7 +525,8 @@ class Builder:
             r = p.add_run(ln if ln else " ")
             run_font(r, name=MONO, size=CODE_PT)
 
-    def table(self, rows):
+    def table(self, rows, compact=False):
+        tpt, tline = (13, 14.5) if compact else (TABLE_PT, 17)
         def cells(r):
             return [c.strip() for c in r.strip().strip("|").split("|")]
         head = cells(rows[0])
@@ -579,10 +580,10 @@ class Builder:
                 c = tr.cells[j]
                 c.width = widths[j]
                 p = c.paragraphs[0]
-                fmt(p, after=0, indent_first=Inches(0), line=17,
+                fmt(p, after=0, indent_first=Inches(0), line=tline,
                     align={"l": WD_ALIGN_PARAGRAPH.LEFT, "r": WD_ALIGN_PARAGRAPH.RIGHT, "c": WD_ALIGN_PARAGRAPH.CENTER}[aligns[j]] if i else WD_ALIGN_PARAGRAPH.CENTER if aligns[j] == "c" else WD_ALIGN_PARAGRAPH.LEFT)
                 txt = row[j] if j < len(row) else ""
-                add_inline(p, txt, size=TABLE_PT, bold=(i == 0))
+                add_inline(p, txt, size=tpt, bold=(i == 0))
                 if i < 2 or i == len(body) - 1:
                     p.paragraph_format.keep_with_next = True
                 if i == 0:
@@ -652,19 +653,22 @@ class Builder:
             elif kind == "p":
                 txt = b[1]
                 if txt.startswith("**ตารางที่"):
+                    self.compact_next = txt.startswith(("**ตารางที่ 1.1", "**ตารางที่ 2.1"))
                     self.caption(txt, "table")
                 elif txt.startswith("**รูปที่"):
                     self.caption(txt, "figure")
                 elif txt.startswith("หมายเหตุ"):
                     p = self.paragraph(txt, indent=False, size=14)
                 else:
-                    self.paragraph(txt)
+                    # bold lead-in paragraph right after a bullet list: flush with the margin
+                    self.paragraph(txt, indent=not (k > 0 and blocks[k - 1][0] == "ul" and txt.startswith("**")))
             elif kind == "images":
                 nxt = blocks[k + 1] if k + 1 < n else None
                 has_cap = bool(nxt and nxt[0] == "p" and nxt[1].startswith("**รูปที่"))
                 self.images(b[1], caption=has_cap)
             elif kind == "table":
-                self.table(b[1])
+                self.table(b[1], compact=True)
+                self.compact_next = False
             elif kind == "ul":
                 self.list_items(b[1], False)
             elif kind == "ol":
