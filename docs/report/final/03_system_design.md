@@ -37,7 +37,11 @@ Gateway เขียนข้อมูลเซ็นเซอร์ GPS แล�
 
 ## 3.5 Dashboard และ AI บนเว็บ
 
-Dashboard เป็นเว็บแอป React บน Vercel ต้องเข้าสู่ระบบก่อนใช้งาน (บัญชีผู้ดูแลอยู่ใน Cloudflare Workers และ D1) และเรียก API ทุก 5 วินาที (`setInterval(refresh, 5000)` ใน `main.jsx`) โดยอ่านข้อมูลของ Sensor Node จาก Firebase ผ่าน API proxy หน้าจอจริงแสดงในรูปที่ 4.1 Dashboard แสดงระยะ ชีพจร แสง มุมเอียง และ `seq` ค่าที่ใช้ไม่ได้ไม่แสดงเป็นศูนย์ ตำแหน่ง GPS แสดงบน Google Maps การแจ้งเตือน SOS และ fall flag ค้างอยู่จนผู้ดูแลกดรับทราบ นอกจากนี้ Dashboard แสดงคำเตือนชีพจรสูงเมื่ออ่านค่าได้และ BPM ≥ 120 (`main.jsx`)
+Dashboard เป็นเว็บแอป React บน Vercel ต้องเข้าสู่ระบบก่อนใช้งาน (บัญชีผู้ดูแลอยู่ใน Cloudflare Workers และ D1) และเรียก API ทุก 5 วินาที (`setInterval(refresh, 5000)` ใน `main.jsx`) โดยอ่านข้อมูลของ Sensor Node จาก Firebase ผ่าน API proxy หน้าจอจริงแสดงในรูปที่ 3.3 Dashboard แสดงระยะ ชีพจร แสง มุมเอียง และ `seq` ค่าที่ใช้ไม่ได้ไม่แสดงเป็นศูนย์ ตำแหน่ง GPS แสดงบน Google Maps การแจ้งเตือน SOS และ fall flag ค้างอยู่จนผู้ดูแลกดรับทราบ นอกจากนี้ Dashboard แสดงคำเตือนชีพจรสูงเมื่ออ่านค่าได้และ BPM ≥ 120 (`main.jsx`)
+
+![Dashboard](figures/fig_dash_overview.png)
+
+**รูปที่ 3.3** หน้าจอภาพรวมความปลอดภัยของ Dashboard จริง แสดงค่าล่าสุดจาก Sensor Node (บันทึก 8 ธ.ค. 2569)
 
 โมเดล AI คือ MLP ชื่อ `cane-tilt-synthetic-mlp` ฝึกด้วย TensorFlow.js [2] จากข้อมูลมุมเอียงที่สร้างจำลองเท่านั้น และคำนวณในเบราว์เซอร์โดยไม่เรียกบริการ AI ภายนอก อินพุตคือค่า `tilt_deg` 6 ค่าที่ `seq` เพิ่มขึ้นต่อเนื่อง ห่างกัน 2.5-20 วินาที ผลลัพธ์เป็นป้ายกำกับ 4 ป้าย ดังนี้
 

@@ -333,6 +333,8 @@ def image_size(aspect, n, base):
         return Cm(11.5)
     if base == "fig_cane_photo.png":
         return Cm(8.5)
+    if base in ("fig_dash_overview.png", "fig_dash_ai_gps.png"):
+        return Cm(14.5)
     maxw = Cm(3.4) if n >= 4 else Cm(6.0 if n >= 2 else 7.0)
     maxh = Cm(4.6) if n >= 2 else Cm(3.6)
     w = min(maxw, int(maxh * aspect))
