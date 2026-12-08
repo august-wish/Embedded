@@ -122,7 +122,7 @@ def add_field(paragraph, instr, placeholder="", size=None):
 SLIDES_URL = "https://mycourseville-default.s3.ap-southeast-1.amazonaws.com/useruploaded_course_files/2026_1/86806/attachment_slots/TMR_Praao_Final_Project_Presentation_compressed-1521563-17967303496011.pdf"
 VIDEO_URL = "https://www.youtube.com/watch?v=nM0TSJD-_94"
 
-LINE_PT = 21  # Angsana New "single" renders ~1.7x the font size; fixed pitch keeps the 10-page limit
+LINE_PT = 20  # Angsana New "single" renders ~1.7x the font size; fixed pitch keeps the 10-page limit
 
 
 def fmt(p, before=0, after=3, indent_first=None, left=None, align=None, keep_next=False, line=LINE_PT):
@@ -187,6 +187,7 @@ def thai_break(text):
 
 
 INLINE = re.compile(r"(\*\*.+?\*\*|`[^`]+`)")
+URL_SPLIT = re.compile(r"(https?://[^\s`)]+)")
 SYM_SPLIT = re.compile("([" + SYMS + "]+)")
 
 
@@ -223,16 +224,26 @@ def align_text(p, text):
         thai_distribute(p)
 
 
-def add_inline(p, text, size=None, bold=False):
+def add_inline(p, text, size=None, bold=False, links=False):
     for part in INLINE.split(text):
         if not part:
             continue
         if part.startswith("**") and part.endswith("**") and len(part) > 4:
             add_text_runs(p, part[2:-2], size=size, bold=True)
         elif part.startswith("`") and part.endswith("`"):
-            code = re.sub(r"([/_.])", lambda m: m.group(1) + "​", part[1:-1])  # let long identifiers break at / _ .
+            code = part[1:-1]
+            if len(code) > 20:  # only long identifiers/paths may break at / _ .
+                code = re.sub(r"([/_.])", lambda m: m.group(1) + "​", code)
             run = p.add_run(code)
             run_font(run, name=MONO, size=CODE_PT if size is None else 9.5, bold=bold or None)
+        elif links and URL_SPLIT.search(part):
+            for seg in URL_SPLIT.split(part):
+                if not seg:
+                    continue
+                if URL_SPLIT.fullmatch(seg):
+                    add_hyperlink(p, seg, seg, size or BODY_PT)
+                else:
+                    add_text_runs(p, seg, size=size, bold=True if bold else None)
         else:
             add_text_runs(p, part, size=size, bold=True if bold else None)
 
@@ -319,7 +330,7 @@ def prepare_image(path):
 
 def image_size(aspect, n, base):
     if base == "fig3_1_overview.png":
-        return Cm(14.5)
+        return Cm(11.5)
     if base == "fig_cane_photo.png":
         return Cm(8.5)
     maxw = Cm(3.4) if n >= 4 else Cm(6.0 if n >= 2 else 7.0)
@@ -421,8 +432,10 @@ class Builder:
         line("ภาคการศึกษาที่ 1 ปีการศึกษา 2569", 18, after=4, before=20)
         line("ภาควิชาวิศวกรรมคอมพิวเตอร์และเทคโนโลยีดิจิทัล", 18, after=2)
         line("คณะวิศวกรรมศาสตร์ จุฬาลงกรณ์มหาวิทยาลัย", 18, after=24)
-        line("Git repository: https://github.com/august-wish/Embedded", 13, after=0)
-        line("Dashboard: https://smart-cane-care.vercel.app", 13, after=0)
+        gp = line("Git repository: ", 13, after=0)
+        add_hyperlink(gp, "https://github.com/august-wish/Embedded", "https://github.com/august-wish/Embedded", 13)
+        dp = line("Dashboard: ", 13, after=0)
+        add_hyperlink(dp, "https://smart-cane-care.vercel.app", "https://smart-cane-care.vercel.app", 13)
         sp = line("Slides (PDF): ", 13, after=0)
         if SLIDES_URL:
             add_hyperlink(sp, SLIDES_URL, "TMR_Praao_Final_Project_Presentation.pdf", 13)
@@ -468,10 +481,10 @@ class Builder:
         r = p.add_run(thai_break(text))
         run_font(r, size={1: H1_PT, 2: H2_PT, 3: H3_PT}[lvl], bold=True)
 
-    def paragraph(self, text, indent=True):
+    def paragraph(self, text, indent=True, size=None):
         p = self.doc.add_paragraph()
-        fmt(p, indent_first=Inches(0.5) if indent else Inches(0))
-        add_inline(p, text)
+        fmt(p, indent_first=Inches(0.5) if indent else Inches(0), line=19 if size else LINE_PT)
+        add_inline(p, text, size=size, links=True)
         align_text(p, text)
         return p
 
@@ -641,7 +654,7 @@ class Builder:
                 elif txt.startswith("**รูปที่"):
                     self.caption(txt, "figure")
                 elif txt.startswith("หมายเหตุ"):
-                    p = self.paragraph(txt, indent=False)
+                    p = self.paragraph(txt, indent=False, size=14)
                 else:
                     self.paragraph(txt)
             elif kind == "images":
