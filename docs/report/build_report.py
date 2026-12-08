@@ -31,14 +31,9 @@ MONO = "Consolas"
 BODY_PT, H1_PT, H2_PT, H3_PT, TABLE_PT, CAP_PT, CODE_PT = 16, 20, 18, 16, 14, 14, 10
 TEXT_W_CM = 21.0 - 3.81 - 2.54  # A4 minus margins (left 1.5 in, right 1 in)
 CACHE = tempfile.mkdtemp(prefix="sc_figs_")
-CROP_BOTTOM = {"fig_test_fall.png": 600}  # hide video player controls
-CROP_BOX = {"fig_cane_photo.png": (430, 60, 832, 335), "fig_dashboard.png": (432, 85, 830, 460),
-            # tight crops of the dashboard readings (original 1263x707 video frames)
-            "fig_test_distance.png": (515, 246, 685, 293),
-            "fig_test_light.png": (590, 316, 800, 396),
-            "fig_test_bpm.png": (512, 268, 705, 358),
-            "fig_test_fall.png": (432, 218, 765, 350)}
-UPSCALE = {"fig_test_distance.png", "fig_test_light.png", "fig_test_bpm.png", "fig_test_fall.png"}
+CROP_BOTTOM = {}  # old preview frames needed this; hi-res frames are pre-cropped
+CROP_BOX = {"fig_dashboard.png": (432, 85, 830, 460)}  # test frames and cane photo are pre-cropped from the 1920x1080 videos
+UPSCALE = set()
 MATH_FONT = "Cambria Math"
 SYMS = "≤≥°±"
 
@@ -332,7 +327,7 @@ def image_size(aspect, n, base):
     if base == "fig3_1_overview.png":
         return Cm(10.5)
     if base == "fig_cane_photo.png":
-        return Cm(7.0)
+        return int(Cm(8.0) * aspect)  # vertical photo: full cane, 8 cm tall
     if base in ("fig_dash_overview.png", "fig_dash_ai_gps.png"):
         return Cm(13.0)
     maxw = Cm(3.4) if n >= 4 else Cm(6.0 if n >= 2 else 7.0)
