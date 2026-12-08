@@ -32,13 +32,8 @@ BODY_PT, H1_PT, H2_PT, H3_PT, TABLE_PT, CAP_PT, CODE_PT = 16, 20, 18, 16, 14, 14
 TEXT_W_CM = 21.0 - 3.81 - 2.54  # A4 minus margins (left 1.5 in, right 1 in)
 CACHE = tempfile.mkdtemp(prefix="sc_figs_")
 CROP_BOTTOM = {"fig_test_fall.png": 600}  # hide video player controls
-CROP_BOX = {"fig_cane_photo.png": (430, 60, 832, 335), "fig_dashboard.png": (432, 85, 830, 460),
-            # tight crops of the dashboard readings (original 1263x707 video frames)
-            "fig_test_distance.png": (515, 246, 685, 293),
-            "fig_test_light.png": (590, 316, 800, 396),
-            "fig_test_bpm.png": (512, 268, 705, 358),
-            "fig_test_fall.png": (432, 218, 765, 350)}
-UPSCALE = {"fig_test_distance.png", "fig_test_light.png", "fig_test_bpm.png", "fig_test_fall.png"}
+CROP_BOX = {"fig_dashboard.png": (432, 85, 830, 460)}  # test frames and cane photo are pre-cropped from the 1920x1080 videos
+UPSCALE = set()
 MATH_FONT = "Cambria Math"
 SYMS = "≤≥°±"
 
@@ -615,7 +610,7 @@ class Builder:
                 c.width = cw
                 p = c.paragraphs[0]
                 fmt(p, before=2, after=0, align=WD_ALIGN_PARAGRAPH.CENTER, indent_first=Inches(0), keep_next=True, line=None)
-                p.add_run().add_picture(f, width=Cm(7.2))
+                p.add_run().add_picture(f, width=Cm(5.6))
                 p2 = c.add_paragraph()
                 fmt(p2, after=3, align=WD_ALIGN_PARAGRAPH.CENTER, indent_first=Inches(0), keep_next=True, line=19)
                 run_font(p2.add_run("(" + alt + ")"), size=CAP_PT)
