@@ -327,7 +327,7 @@ def image_size(aspect, n, base):
     if base == "fig3_1_overview.png":
         return Cm(10.5)
     if base == "fig_cane_photo.png":
-        return int(Cm(9.0) * aspect)  # vertical photo: full cane, 9 cm tall
+        return int(Cm(8.0) * aspect)  # vertical photo: full cane, 8 cm tall
     if base in ("fig_dash_overview.png", "fig_dash_ai_gps.png"):
         return Cm(13.0)
     maxw = Cm(3.4) if n >= 4 else Cm(6.0 if n >= 2 else 7.0)
